@@ -7,7 +7,7 @@ import opalYou from './assets/opal-you.png';
 
 export const name = 'Khang Tran';
 export const role = 'Full-stack';
-export const nav = ['Projects', 'Experience', 'About', 'Contact'];
+export const nav = ['Projects', 'Experience', 'About', 'Hire', 'Contact'];
 
 export const social = [
   {

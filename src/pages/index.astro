@@ -42,7 +42,7 @@ const elsewhere = social.filter(s => s !== email);
 // draft copy until khang finalizes it
 const about = [
   'I’m Khang, a full-stack engineer in Ho Chi Minh City. At MozoX I build a multi-tenant security platform, from the React panels analysts use to the Java and Python services behind them, and lately the LLM and ML features in between.',
-  'I like owning a feature end to end, and I care most about the tools other engineers use. Outside work that means side projects like Arc, a cockpit for coding agents, and opal, an app I open every morning.',
+  'I like owning a feature end to end, from the first spec to the deploy. Alongside my role at MozoX I take on freelance projects: full-stack web apps, AI features in existing products, Go and Rust services, and desktop apps. Outside work I build tools like Arc, a cockpit for coding agents, and opal, an app I open every morning.',
 ];
 // the stack is the siem case page's, so the two never drift apart
 const siemStack = projects.find(p => p.slug === 'siem')!.facts.find(f => f.label === 'Stack')!.value;
@@ -51,10 +51,24 @@ const aboutFacts: { label: string; value: string }[] = [
   { label: 'Based in', value: 'Ho Chi Minh City, Vietnam' },
   { label: 'Working on', value: 'Production AI on a multi-tenant SIEM at MozoX' },
   { label: 'Stack', value: siemStack },
-  { label: 'Open to', value: 'Remote full-stack roles' },
+  { label: 'Open to', value: 'Freelance projects and remote full-stack roles' },
 ];
 // draft copy until khang finalizes it
-const contactPitch = 'If you are hiring, building something in this space, or want to talk shop, email is the quickest way to reach me.';
+const contactPitch = 'Hiring, or have a project in mind? Email is the quickest way to reach me, and I reply within a day.';
+
+// draft copy until khang finalizes it. each offer maps to an upwork catalog package, so the two never say different things
+const workIntro = 'I take on a few projects at a time, outside my day job, fully remote and async-friendly from UTC+7. Every project starts with a fixed scope and price, agreed before any work begins.';
+const offers: { title: string; body: string }[] = [
+  { title: 'Full-stack web apps', body: 'A new feature, or finishing and fixing a half-built app, AI-generated ones included: React or Next.js, Node, Nest.js or Go backends, PostgreSQL or Supabase.' },
+  { title: 'AI in your product', body: 'Chat over your own data, natural-language search, report generation, or an MCP server for your API. Built so the model handles the judgment calls and plain code handles everything else.' },
+  { title: 'Backends and desktop apps', body: 'Go and Rust services, performance work, Tauri desktop apps and Electron-to-Tauri migrations.' },
+  { title: 'Log pipelines and security tooling', body: 'Parsers for new log sources, detection rules, SIEM setup and tuning.' },
+];
+const steps: { title: string; body: string }[] = [
+  { title: 'Tell me the problem', body: 'A short message with what you need and by when.' },
+  { title: 'Get a fixed proposal', body: 'Scope, price and timeline in writing, usually within a day.' },
+  { title: 'Get working software', body: 'Progress updates as written notes, tested code, and a short handover doc at the end.' },
+];
 
 // draft copy until khang finalizes it
 // split so only the siem words link in the hero, while the description takes the same sentence as plain text
@@ -90,7 +104,8 @@ const proof = {
         </h2>
         <div class="intro-pitch" data-stage>
           <p>{proof.before}<a class="inline-link" href="/projects/siem">{proof.siem}</a>{proof.after}</p>
-          <a class="button" href="/cv.pdf" download="Khang-Tran-CV.pdf">
+          <a class="button" href="#hire">Work with me</a>
+          <a class="button button-quiet" href="/cv.pdf" download="Khang-Tran-CV.pdf">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z" /></svg>
             <span>Download CV</span>
           </a>
@@ -167,6 +182,41 @@ const proof = {
             ))
           }
         </dl>
+      </div>
+    </section>
+
+    <section class="work" id="hire" aria-labelledby="work-title">
+      <h2 class="section-title" id="work-title">Work with me</h2>
+      <p class="work-intro">{workIntro}</p>
+      <ul class="work-grid">
+        {
+          offers.map(({ title, body }) => (
+            <li>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="work-how">
+        <h3 class="work-how-title">How it works</h3>
+        <ol class="work-grid">
+          {
+            steps.map(({ title, body }, i) => (
+              <li>
+                <span class="project-index">{String(i + 1).padStart(2, '0')}</span>
+                <h4>{title}</h4>
+                <p>{body}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="contact-actions">
+        <a class="button" href={email.href}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d={email.path} /></svg>
+          <span>Email me</span>
+        </a>
       </div>
     </section>
   </main>
