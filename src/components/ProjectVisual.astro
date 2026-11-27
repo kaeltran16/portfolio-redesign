@@ -11,8 +11,10 @@ const steps = visual.kind === 'phone' ? visual.screens : visual.steps;
 const captions = still ? [] : steps.map(s => s.caption);
 const scene = captions.length > 0;
 const pad = (n: number) => String(n).padStart(2, '0');
+// a product console plays its steps on a timer, its labels around it (Orbit.astro); the phone steps with the scroll
+const orbit = scene && visual.kind === 'console';
 const Wrap = scene ? 'figure' : Fragment;
-const wrap = scene ? { class: 'scene', 'data-steps': captions.length } : {};
+const wrap = orbit ? { class: 'orbit' } : scene ? { class: 'scene', 'data-steps': captions.length } : {};
 // a still phone shows its first screen only. the later screens wait clipped beside the phone, where lazy loading
 // would hold them back until they slide in, so they load eagerly
 const screens = visual.kind === 'phone' ? (scene ? visual.screens : visual.screens.slice(0, 1)) : [];
@@ -21,7 +23,7 @@ const screens = visual.kind === 'phone' ? (scene ? visual.screens : visual.scree
 <Wrap {...wrap}>
   <div class="project-visual">
     {visual.kind === 'console' ? (
-      visual.product === 'siem' ? <SiemConsole visual={visual} scene={scene} /> : <ArcCockpit visual={visual} scene={scene} />
+      visual.product === 'siem' ? <SiemConsole visual={visual} scene={scene} orbit={orbit} /> : <ArcCockpit visual={visual} scene={scene} orbit={orbit} />
     ) : (
       <div class="phone">
         {screens.map(({ image, alt }, i) => (

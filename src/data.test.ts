@@ -8,13 +8,13 @@ const consoleOf = <P extends 'siem' | 'arc'>(product: P) => {
 };
 
 describe('scene steps', () => {
-  it('gives arc 4 steps and siem 6', () => {
-    expect(consoleOf('arc').steps).toHaveLength(4);
+  it('gives arc and siem 6 steps each', () => {
+    expect(consoleOf('arc').steps).toHaveLength(6);
     expect(consoleOf('siem').steps).toHaveLength(6);
   });
 
-  it('lights each arc panel in exactly one step, telling the run in order', () => {
-    expect(consoleOf('arc').steps.map(s => s.panel)).toEqual(['run', 'worker', 'ask', 'diff']);
+  it('lights each arc panel in exactly one step, telling the initiative in order', () => {
+    expect(consoleOf('arc').steps.map(s => s.panel)).toEqual(['initiative', 'run', 'worker', 'ask', 'phone', 'diff']);
   });
 
   it('lights each siem panel in exactly one step, telling the attack in order', () => {

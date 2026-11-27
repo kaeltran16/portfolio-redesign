@@ -27,11 +27,12 @@ export const social = [
   },
 ];
 
-// a drawing of a product's screen in the 680-wide box every visual sits in: one panel lights per scroll step while
-// its command types in the box below. a step's panel is the one it lights, counted from 1; one caption per step
-type ConsoleStep<Panel> = { panel: Panel; verb: string; query: string; caption: string };
+// a drawing of a product's screen, 680 design px wide: one panel lights per step while its command types in the box
+// below, the steps playing on a timer (Orbit.astro). a step's panel is the one it lights, counted from 1; one
+// caption per step, and its label is the name on the pill wired to that panel
+type ConsoleStep<Panel> = { panel: Panel; verb: string; query: string; caption: string; label: string };
 export type SiemPanel = 'agent' | 'risk' | 'intel' | 'chain' | 'alerts' | 'events';
-export type ArcPanel = 'run' | 'worker' | 'ask' | 'diff';
+export type ArcPanel = 'initiative' | 'run' | 'worker' | 'ask' | 'phone' | 'diff';
 export type Visual =
   | { kind: 'console'; product: 'siem'; label: string; steps: ConsoleStep<SiemPanel>[] }
   | { kind: 'console'; product: 'arc'; label: string; steps: ConsoleStep<ArcPanel>[] }
@@ -50,17 +51,19 @@ export const projects: Project[] = [
   {
     slug: 'arc',
     title: 'Arc',
-    description: 'A cockpit for coding agents. It runs parallel agent work from a reviewed plan, checks every change before it lands, tracks multi-week initiatives, and lets me answer agents from my phone.',
+    description: 'A desktop app for running many coding agents at once without losing track of them. It turns a goal into a reviewed plan, gives each task its own agent and git worktree, and lands nothing that has not passed review and checks. When an agent needs a decision, it asks me in one place, even on my phone.',
     visual: {
       kind: 'console',
       product: 'arc',
-      label: 'Arc: the cockpit, with a run’s task graph, an agent at work, its question and its change in a diff',
-      // one run told in order, on this site's own code; drawn after the dev app's cockpit
+      label: 'Arc: the cockpit, with an initiative’s plan, a run’s task graph, an agent at work, its question, the phone and its change landing',
+      // one initiative told in order, on this site's own code; drawn after the dev app's cockpit
       steps: [
-        { panel: 'run', verb: 'Run', query: 'Reading time on case pages', caption: 'A run starts from a goal. The engine plans it into tasks and hands each ready one to its own agent.' },
-        { panel: 'worker', verb: 'Watch', query: 'reading-time', caption: 'Each agent works in its own terminal, and its card shows what it read, ran and changed.' },
-        { panel: 'ask', verb: 'Answer', query: '4 min read', caption: 'A decision it should not make alone comes back as a card, answered in place.' },
-        { panel: 'diff', verb: 'Review', query: 'src/lib/reading-time.ts', caption: 'Its change opens in a diff and lands only after review and the run’s checks.' },
+        { panel: 'initiative', verb: 'Open', query: 'Reading time', caption: 'Work bigger than one run lives in an initiative, a plan of chunks that shows what is done and what is next.', label: 'Initiatives' },
+        { panel: 'run', verb: 'Run', query: 'Reading time on case pages', caption: 'A run’s plan is reviewed first. The engine then starts each ready task, holding a worker until there is memory for it.', label: 'Orchestrator' },
+        { panel: 'worker', verb: 'Watch', query: 'Case page label', caption: 'Each task gets its own agent in its own worktree, and its card shows what it read, changed and ran.', label: 'Agents' },
+        { panel: 'ask', verb: 'Answer', query: '4 min read', caption: 'A decision it should not make alone comes back to me as a card, answered in place.', label: 'Questions' },
+        { panel: 'phone', verb: 'Approve', query: 'npm run build', caption: 'Away from the desk, questions reach my phone, and an agent I hand over can be driven and approved from there.', label: 'Remote Mode' },
+        { panel: 'diff', verb: 'Review', query: 'src/lib/reading-time.ts', caption: 'Its change opens in a diff and lands only after review and the run’s checks.', label: 'Review & Land' },
       ],
     },
     facts: [
@@ -116,19 +119,19 @@ export const projects: Project[] = [
   {
     slug: 'siem',
     title: 'SIEM',
-    description: 'Black Diamond, a multi-tenant security platform at MozoX that collects logs from many vendors, detects threats and explains them to analysts.',
+    description: 'Black Diamond, a multi-tenant security platform that collects logs from many vendors, detects threats and explains them to analysts.',
     visual: {
       kind: 'console',
       product: 'siem',
       label: 'SIEM: one console dashboard with a panel per stage, from events arriving to the AI assistant explaining the alert',
       // one attack told in order. it is invented: a documentation-range ip and a reserved domain, not customer data
       steps: [
-        { panel: 'events', verb: 'Search', query: 'VPN logins, last 24 hours', caption: 'Logs arrive from firewalls, AD, VPN and EDR. The AI parser maps each new source onto one schema, with no hand-written parser.' },
-        { panel: 'risk', verb: 'Score', query: '203.0.113.61', caption: 'Anomaly detection scores 203.0.113.61 against the tenant’s baseline: off-hours, one service, one country.' },
-        { panel: 'intel', verb: 'Look up', query: '203.0.113.61', caption: 'Threat intelligence checks the address, domain and file hash it touched.' },
-        { panel: 'chain', verb: 'Link', query: 'j.doe', caption: 'The correlation engine joins night probes, failed logins and a j.doe login into one VPN break-in.' },
-        { panel: 'alerts', verb: 'Filter', query: 'Today’s alerts', caption: 'The analyst gets one high warning. Whitelists, dedup and suppression keep the rest out.' },
-        { panel: 'agent', verb: 'Ask', query: 'Why was this raised?', caption: 'Asked why it was raised, the AI assistant answers in plain language.' },
+        { panel: 'events', verb: 'Search', query: 'VPN logins, last 24 hours', caption: 'Logs arrive from firewalls, AD, VPN and EDR. The AI parser maps each new source onto one schema, with no hand-written parser.', label: 'SIEM' },
+        { panel: 'risk', verb: 'Score', query: '203.0.113.61', caption: 'Anomaly detection scores 203.0.113.61 against the tenant’s baseline: off-hours, one service, one country.', label: 'Anomaly Detection' },
+        { panel: 'intel', verb: 'Look up', query: '203.0.113.61', caption: 'Threat intelligence checks the address, domain and file hash it touched.', label: 'Threat Intelligence' },
+        { panel: 'chain', verb: 'Link', query: 'j.doe', caption: 'The correlation engine joins night probes, failed logins and a j.doe login into one VPN break-in.', label: 'Correlation Engine' },
+        { panel: 'alerts', verb: 'Filter', query: 'Today’s alerts', caption: 'The analyst gets one high warning. Whitelists, dedup and suppression keep the rest out.', label: 'Alerts & Response' },
+        { panel: 'agent', verb: 'Ask', query: 'Why was this raised?', caption: 'Asked why it was raised, the AI assistant answers in plain language.', label: 'AI Agent' },
       ],
     },
     facts: [

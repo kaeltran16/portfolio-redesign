@@ -87,7 +87,9 @@ const projectsFit = `(async () => {
   const boxes = [...document.querySelectorAll('#projects .project-visual')].map(b => b.getBoundingClientRect());
   const size = b => Math.round(b.width) + 'x' + Math.round(b.height);
   if (!rows || boxes.length !== rows) return 'expected one visual per project row, found ' + boxes.length + ' for ' + rows;
-  if (new Set(boxes.map(size)).size > 1) return 'project visuals differ: ' + boxes.map(size).join(', ');
+  // an orbit's stage takes the row's width; the other visuals share the 680px box
+  const boxed = [...document.querySelectorAll('#projects .project-visual')].filter(b => !b.closest('.orbit')).map(b => b.getBoundingClientRect());
+  if (new Set(boxed.map(size)).size > 1) return 'project visuals differ: ' + boxed.map(size).join(', ');
   ${clippedKit}
   const projects = document.getElementById('projects');
   const wide = [...projects.querySelectorAll('*')].find(el => el.getBoundingClientRect().right > innerWidth + 0.5 && !clipped(el, projects));
@@ -243,23 +245,66 @@ const textInRow = (n, text = '.project-title') => hitsText(`${row(n)} ${text}`);
 const CAPTIONS = '.scene-captions';
 // the consoles keep their own dark palette in both themes, like a screenshot, so only the captions are checked
 const sceneText = '.scene-captions li span';
-const sceneScenarios = [
-  ...[1, 2, 3, 4].map(k => [ARC, 'arc', k, false]),
-  ...[1, 2, 3, 4, 5, 6].map(k => [SIEM, 'siem', k, false]),
-  [ARC, 'arc', 1, true],
-  [ARC, 'arc', 2, true],
-  [SIEM, 'siem', 3, true],
-].map(([n, slug, k, light]) => {
-  const name = `scene-${slug}-${k}${light ? '-light' : ''}`;
-  return {
-    name,
+// --- orbits: a product console plays its steps on a timer, its labels wired in around it (Orbit.astro)
+const ORBITS = [[ARC, 'arc'], [SIEM, 'siem']];
+// scrolls the row's stage to the middle of the viewport and, for k > 0, clicks the label of step k
+const toOrbit = (n, k = 0) => `(async () => {
+  await document.fonts.ready;
+  document.querySelector('${row(n)} .orbit').scrollIntoView({ block: 'center', behavior: 'instant' });
+  await ${frames};
+  ${k ? `document.querySelector('${row(n)} .orbit-label[data-at="${k}"] button').click();` : ''}
+  await ${frames};
+})()`;
+// returns an error string unless six labels sit inside the viewport, the pressed one is the row's step, and, wide,
+// each sits beside the console level with its panel
+const orbitFits = (n, wide) => `(() => {
+  ${sceneKit}
+  const row = document.querySelector('${row(n)}');
+  const errors = [];
+  const db = row.querySelector('.console .db').getBoundingClientRect();
+  const labels = [...row.querySelectorAll('.orbit-label')];
+  if (labels.length !== 6) errors.push(labels.length + ' labels, not 6');
+  for (const li of labels) {
+    const name = li.textContent.trim();
+    const r = li.querySelector('button').getBoundingClientRect();
+    if (r.left < -0.5 || r.right > innerWidth + 0.5) errors.push(name + ' runs off screen');
+    if (!${wide}) continue;
+    if (li.dataset.side === 'left' ? r.right > db.left + 0.5 : r.left < db.right - 0.5) errors.push(name + ' overlaps the console');
+    const panel = [...row.querySelectorAll('.console .p')].find(p => at(p) === at(li)).getBoundingClientRect();
+    const mid = r.top + r.height / 2;
+    if (mid < panel.top || mid > panel.bottom) errors.push(name + ' is not level with its panel');
+  }
+  const pressed = labels.filter(li => li.querySelector('button').getAttribute('aria-pressed') === 'true').map(at);
+  if (pressed.join() !== row.dataset.step) errors.push('labels pressed [' + pressed.join(', ') + '] at step ' + row.dataset.step);
+  return errors.join('; ');
+})()`;
+const orbitScenarios = ORBITS.flatMap(([n, slug]) => [
+  ...[[3, false], [4, true]].map(([k, light]) => ({
+    name: `orbit-${slug}-${k}${light ? '-light' : ''}`,
     viewport: desktop,
-    waitMs: 1000,
-    eval: light ? `${toggleTheme}; ${toStep(n, k)}` : toStep(n, k),
-    check: allOf(pinned(n), showsStep(n, k), readable(row(n), sceneText), textInRow(n)),
-    step: `${slug} scene scrolled to step ${k} of ${slug === 'arc' ? 4 : 6}, ${light ? 'light' : 'dark'}: row pinned, only panel ${k} lit and its command in the box, only caption ${k} shown, text at 4.5:1 or more, the title uncovered`,
-  };
-});
+    waitMs: 1500,
+    clip: row(n),
+    eval: light ? `${toggleTheme}; ${toOrbit(n, k)}` : toOrbit(n, k),
+    check: allOf(showsStep(n, k), orbitFits(n, true), readable(row(n), `${sceneText}, .orbit-label button`)),
+    step: `${slug} orbit, label ${k} clicked, ${light ? 'light' : 'dark'}: only panel ${k} lit with its command and caption, its label pressed, six labels beside the console level with their panels, text at 4.5:1 or more`,
+  })),
+  {
+    name: `orbit-${slug}-plays`,
+    viewport: desktop,
+    waitMs: 6500,
+    eval: toOrbit(n),
+    check: `document.querySelector('${row(n)}').dataset.step === '2' ? '' : '${slug} orbit is at step ' + document.querySelector('${row(n)}').dataset.step + ', not 2, after one dwell'`,
+    step: `${slug} orbit scrolled into view and left alone: after one dwell it moves on to step 2 by itself`,
+  },
+  {
+    name: `orbit-${slug}-phone-390`,
+    viewport: phone,
+    waitMs: 1500,
+    eval: toOrbit(n, 2),
+    check: allOf(showsStep(n, 2), orbitFits(n, false)),
+    step: `${slug} orbit on a 390px phone, label 2 clicked: only panel 2 lit with its command and caption, the labels wrapped under the console inside the width`,
+  },
+]);
 const opalScenarios = [[1, false], [2, false], [3, false], [4, false], [2, true]].map(([k, light]) => {
   const name = `scene-opal-${k}${light ? '-light' : ''}`;
   return {
@@ -271,7 +316,7 @@ const opalScenarios = [[1, false], [2, false], [3, false], [4, false], [2, true]
     step: `opal scene scrolled to step ${k} of 4, ${light ? 'light' : 'dark'}: row pinned, only screen ${k} in the phone, only its name marked and its caption shown, text at 4.5:1 or more, the title uncovered`,
   };
 });
-const steadyScenarios = [[ARC, 'arc'], [SIEM, 'siem'], [OPAL, 'opal']].map(([n, slug]) => ({
+const steadyScenarios = [[OPAL, 'opal']].map(([n, slug]) => ({
   name: `scene-${slug}-steady`,
   viewport: desktop,
   waitMs: 1000,
@@ -752,7 +797,7 @@ const SCENARIOS = [
     check: allOf(menuOpen, readable('.menu', '.menu-link')),
     step: `menu open on a 390px phone, ${light ? 'light' : 'dark'}: under the header strip, every link on screen, text at 4.5:1 or more`,
   })),
-  ...sceneScenarios,
+  ...orbitScenarios,
   ...opalScenarios,
   ...steadyScenarios,
   {
@@ -767,29 +812,6 @@ const SCENARIOS = [
       textInRow(OPAL, CAPTIONS),
     ),
     step: 'opal scene scrolled to step 2 on a 390px phone: not pinned, only the Areas screen in the phone, its name marked and its caption shown, within the width, the caption uncovered',
-  },
-  {
-    name: 'scene-siem-2-phone-390',
-    viewport: phone,
-    waitMs: 1000,
-    eval: toRevealStep(SIEM, 2),
-    check: allOf(textInRow(SIEM, CAPTIONS), `(() => {
-      ${sceneKit}
-      const row = document.querySelector('${row(SIEM)}');
-      if (row.dataset.step !== '2') return 'row is at step ' + row.dataset.step + ', not 2';
-      if (row.hasAttribute('data-pinned')) return 'row is pinned on a phone';
-      const panels = [...row.querySelectorAll('.console .p')].filter(onScreen);
-      if (panels.map(at).join() !== '2') return 'panels shown for steps [' + panels.map(at).join(', ') + '], not only 2';
-      const dash = row.querySelector('.console').getBoundingClientRect();
-      const box = row.querySelector('.project-visual').getBoundingClientRect();
-      const text = row.querySelector('.project-text').getBoundingClientRect();
-      const caption = [...row.querySelectorAll('.scene-captions li')].find(onScreen)?.getBoundingClientRect();
-      if (!within(dash, box)) return 'console runs out of its box';
-      if (dash.left < -0.5 || dash.right > innerWidth + 0.5) return 'console runs past the viewport width';
-      if (caption && box.bottom > caption.top + 0.5) return 'box overlaps the step caption';
-      return box.top < text.bottom - 0.5 && box.bottom > text.top + 0.5 ? 'box overlaps the row text' : '';
-    })()`),
-    step: 'siem scene scrolled to step 2 on a 390px phone: not pinned, only the risk panel shows, the console inside its box and the width, above the caption and the row text, the caption uncovered',
   },
   {
     name: 'scenes-phone-390',
@@ -829,18 +851,18 @@ const SCENARIOS = [
     name: 'scenes-short-window',
     viewport: shortWindow,
     waitMs: 1000,
-    eval: toStep(ARC, 2),
+    eval: toStep(OPAL, 2),
     check: unpinned,
     step: 'a 1280x480 window, shorter than the rows: no row pinned, nothing sticky, no tall track',
   },
   {
     name: 'scenes-short-window-resize',
     viewport: desktop,
-    eval: `${toStep(ARC, 2)}.then(() => (window.wasPinned = document.querySelector('${row(ARC)}').hasAttribute('data-pinned')))`,
+    eval: `${toStep(OPAL, 2)}.then(() => (window.wasPinned = document.querySelector('${row(OPAL)}').hasAttribute('data-pinned')))`,
     resize: shortWindow,
     waitMs: 1000,
-    check: allOf(`window.wasPinned ? '' : 'arc row was not pinned before the resize'`, unpinned),
-    step: 'arc row pinned at step 2, then the window made 480 tall: the row drops its pin and its tall track at once',
+    check: allOf(`window.wasPinned ? '' : 'opal row was not pinned before the resize'`, unpinned),
+    step: 'opal row pinned at step 2, then the window made 480 tall: the row drops its pin and its tall track at once',
   },
   {
     name: 'scenes-1040',
@@ -848,7 +870,7 @@ const SCENARIOS = [
     waitMs: 1000,
     eval: `(async () => {
       await document.fonts.ready;
-      const box = document.querySelector('${row(ARC)} .project-visual').getBoundingClientRect();
+      const box = document.querySelector('${row(OPAL)} .project-visual').getBoundingClientRect();
       window.scrollBy({ top: box.top + box.height / 2 - innerHeight / 2, behavior: 'instant' });
       await ${frames};
     })()`,
@@ -857,37 +879,37 @@ const SCENARIOS = [
       const errors = [];
       for (const [i, r] of sceneRows.entries()) if (r.hasAttribute('data-pinned')) errors.push('row ' + (i + 1) + ' is pinned');
       if (stickies().length) errors.push(stickies().length + ' elements are sticky');
-      const row = document.querySelector('${row(ARC)}');
+      const row = document.querySelector('${row(OPAL)}');
       const text = row.querySelector('.project-text').getBoundingClientRect();
       const scene = row.querySelector('.scene').getBoundingClientRect();
-      if (scene.top < text.bottom - 0.5 && text.top < scene.bottom - 0.5) errors.push('arc text and scene sit side by side');
-      if (!row.dataset.step) errors.push('arc row has no step');
+      if (scene.top < text.bottom - 0.5 && text.top < scene.bottom - 0.5) errors.push('opal text and scene sit side by side');
+      if (!row.dataset.step) errors.push('opal row has no step');
       return errors.join('; ');
     })()`,
-    step: 'a 1040px window, where the rows stack: arc row centred, no row pinned, nothing sticky, text and scene stacked, the row still steps',
+    step: 'a 1040px window, where the rows stack: opal row centred, no row pinned, nothing sticky, text and scene stacked, the row still steps',
   },
   {
     name: 'scenes-1041',
     viewport: { ...desktop, width: 1041, height: 1000 },
     waitMs: 1000,
-    eval: toStep(ARC, 2),
-    check: allOf(pinned(ARC), `document.querySelector('${row(ARC)}').dataset.step === '2' ? '' : 'arc row is not at step 2'`),
-    step: 'a 1041x1000 window, just above the stacking width: arc scrolled to step 2 is pinned with its text sticky',
+    eval: toStep(OPAL, 2),
+    check: allOf(pinned(OPAL), `document.querySelector('${row(OPAL)}').dataset.step === '2' ? '' : 'opal row is not at step 2'`),
+    step: 'a 1041x1000 window, just above the stacking width: opal scrolled to step 2 is pinned with its text sticky',
   },
   {
     name: 'scenes-focus',
     viewport: desktop,
     waitMs: 1000,
-    eval: `${toStep(ARC, 1)}.then(() => document.querySelector('${row(SIEM)} .button').focus())`,
+    eval: `${toStep(OPAL, 1)}.then(() => document.querySelector('.experience-head .button').focus())`,
     check: `(() => {
       ${sceneKit}
-      const button = document.querySelector('${row(SIEM)} .button');
+      const button = document.querySelector('.experience-head .button');
       const box = button.getBoundingClientRect();
       if (!within(box, { left: 0, top: 0, right: innerWidth, bottom: innerHeight })) return 'focused button is not wholly in the viewport';
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       return button.contains(hit) ? '' : 'focused button is covered by ' + hit?.tagName + '.' + hit?.getAttribute('class');
     })()`,
-    step: 'arc row pinned at step 1, then the siem row’s View project link focused: the link scrolls into view, uncovered',
+    step: 'opal row pinned at step 1, then the experience section’s Download CV link focused: the link scrolls into view, uncovered',
   },
   {
     name: 'scenes-anchor',
@@ -908,7 +930,7 @@ const SCENARIOS = [
       if (behind.length) errors.push(behind.length + ' roles above the reading line are not reached');
       return errors.join('; ');
     })()`,
-    step: 'opened at /#experience: the arc and siem rows above show their last step, the heading is in view, the timeline drawn to the reading line',
+    step: 'opened at /#experience: the opal row above shows its last step, the heading is in view, the timeline drawn to the reading line',
   },
   {
     name: 'scenes-reduced-motion',
@@ -1214,15 +1236,15 @@ const SCENARIOS = [
     viewport: desktop,
     waitMs: 1000,
     init: noWebgl,
-    eval: toStep(ARC, 2),
+    eval: toStep(OPAL, 2),
     check: allOf(
       `document.querySelector('[data-sphere][data-visible]') ? 'the sphere drew with no webgl' : ''`,
       `window.warnings.some(w => w.startsWith('sphere failed to start')) ? '' : 'no warning that the sphere failed to start'`,
       `window.warnings.some(w => w.startsWith('page transition failed to start')) ? '' : 'no warning that the page transition failed to start'`,
-      showsStep(ARC, 2),
+      showsScreen(OPAL, 2),
       `document.querySelector('.split-char') ? '' : 'headings are not split'`,
     ),
-    step: 'no webgl: no sphere and no page transition, a warning for each and no error; the arc row still steps when scrolled and the headings still split',
+    step: 'no webgl: no sphere and no page transition, a warning for each and no error; the opal row still steps when scrolled and the headings still split',
   },
   {
     name: 'phone-fps',
