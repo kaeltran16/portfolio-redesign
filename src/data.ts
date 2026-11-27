@@ -149,8 +149,10 @@ export const projects: Project[] = [
         heading: 'What I worked on',
         body: [
           'The AI log parser: a model maps a new log source onto the platform’s schema, so onboarding a source no longer starts with a hand-written parser.',
-          'Anomaly detection: a correlation engine that combines Isolation Forest, an autoencoder and Z-scores, and maps what it finds to MITRE ATT&CK techniques.',
-          'Analyst-facing AI: natural-language search that turns a question into a query, and generated executive reports in several languages.',
+          'Anomaly detection: Isolation Forest, an autoencoder, Z-scores, first-seen and peer comparison score users, hosts and IPs against each tenant’s normal, and every score lists the detectors that built it.',
+          'The AI correlation engine: an AI review investigates the strongest anomalies and proposes a correlation rule, tested on seven days of logs before an analyst switches it on. It maps what it finds to MITRE ATT&CK and covers 25+ attack scenarios, from impossible travel and MFA fatigue to DCSync and Kerberoasting.',
+          'The cyber assistant: analysts ask in plain language, and it turns the question into a query, runs it and explains why an alert was raised. It also writes executive reports in several languages.',
+          'The attack story on the product site, “It called the break-in. 19 hours early.”, is these three together: anomaly detection notices the night probes, the AI review proposes the rule, the rule fires on the login, and the assistant explains the warning.',
           'Full-stack work across the management panel, vendor log integrations and MITRE ATT&CK dashboards, plus a modernization effort I started that upgraded the web app without disrupting the live system.',
         ],
       },
@@ -164,6 +166,7 @@ export const projects: Project[] = [
         heading: 'Outcome',
         body: [
           'Onboarding a new log source went from about a week to minutes, and around a fifth of all log volume now goes through the AI parsing pipeline.',
+          'On two production tenants over 30 days, grouping detections cut the analyst triage queue by 95–97%.',
         ],
       },
     ],
