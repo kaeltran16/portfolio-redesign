@@ -1,6 +1,11 @@
 // shared by Home and the case-study pages. case-study copy is a draft until khang finalizes it.
 import type { ImageMetadata } from 'astro';
+import arcAgent from './assets/arc-agent.png';
+import arcAsk from './assets/arc-ask.png';
+import arcBrainstorm from './assets/arc-brainstorm.png';
+import arcDesign from './assets/arc-design.png';
 import arcHub from './assets/arc-hub.png';
+import arcRun from './assets/arc-run.png';
 import opalPal from './assets/opal-pal.png';
 import opalToday from './assets/opal-today.png';
 import opalWorkout from './assets/opal-workout.png';
@@ -121,12 +126,37 @@ export const projects: Project[] = [
         ],
       },
     ],
-    // captured from the dev build with fixture data, not my real projects
+    // captured from the dev build with fixture data (the ui scenarios' own), not my real projects
     shots: [
       {
         image: arcHub,
         alt: 'Arc’s Hub: a banner of five things waiting on me, two initiatives with progress bars, three live runs and a feed of what happened while I was away',
-        caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Fixture data.',
+        caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Every Arc shot here is the dev build on test fixtures.',
+      },
+      {
+        image: arcBrainstorm,
+        alt: 'Brainstorm mode beside an agent: question 4 of the design, when on-call should be paged, with four options and the agent’s pick marked',
+        caption: 'Brainstorm mode. Before any code, the agent asks one question at a time in a pane beside its terminal, each with its own pick marked.',
+      },
+      {
+        image: arcDesign,
+        alt: 'Confirm the design: eight decisions, three still the agent’s guess with That’s right and Edit, beside the questions decided so far and where each answer went',
+        caption: 'Every decision in the design has to be mine before a run builds it. The agent’s guesses wait for That’s right or Edit, and each answer shows the decision it went into.',
+      },
+      {
+        image: arcRun,
+        alt: 'An orchestrator run in lanes beside its lead agent: eight tasks, one merged, several working, one asking the lead, one failed, and final verification waiting',
+        caption: 'A run in lanes: each task gets its own agent and worktree. One has merged, one is asking for a call, one failed, and the final verification waits for all of them.',
+      },
+      {
+        image: arcAgent,
+        alt: 'An agent’s transcript drawn as cards: a go test card with one failed test and its message, and a git diff card with the changed lines',
+        caption: 'An agent’s transcript, drawn as cards rather than terminal text: the failing test with its message, then the diff.',
+      },
+      {
+        image: arcAsk,
+        alt: 'An agent asking which cases the new tests should cover, as a form with checkboxes, under a Plan, Build, Land diagram it drew',
+        caption: 'A question from an agent arrives as a form in its transcript, answered in place, here under a diagram it drew.',
       },
     ],
   },
