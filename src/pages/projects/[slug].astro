@@ -28,10 +28,10 @@ const next = projects[(index + 1) % projects.length];
         <p class="project-description">{description}</p>
         <dl class="case-facts">
           {
-            facts.map(({ label, value }) => (
+            facts.map(({ label, value, href }) => (
               <>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>{href ? <a class="inline-link" href={href}>{value}</a> : value}</dd>
               </>
             ))
           }

@@ -42,7 +42,7 @@ type Project = {
   title: string;
   description: string;
   visual: Visual;
-  facts: { label: string; value: string }[];
+  facts: { label: string; value: string; href?: string }[];
   sections: { heading: string; body: string[] }[];
 };
 
@@ -50,7 +50,7 @@ export const projects: Project[] = [
   {
     slug: 'arc',
     title: 'Arc',
-    description: 'A cockpit for Claude Code. Start and watch agent runs, track multi-week initiatives, and review designs beside the terminal.',
+    description: 'A cockpit for coding agents. It runs parallel agent work from a reviewed plan, checks every change before it lands, tracks multi-week initiatives, and lets me answer agents from my phone.',
     visual: {
       kind: 'console',
       product: 'arc',
@@ -66,13 +66,14 @@ export const projects: Project[] = [
     facts: [
       { label: 'Role', value: 'Solo, personal project' },
       { label: 'When', value: 'June 2026 – now' },
-      { label: 'Stack', value: 'Go, TypeScript and React, Rust (Tauri), xterm.js' },
+      { label: 'Stack', value: 'Go, TypeScript and React, Rust (Tauri), SQLite, xterm.js' },
+      { label: 'Code', value: 'github.com/kaeltran16/waveterm', href: 'https://github.com/kaeltran16/waveterm' },
     ],
     sections: [
       {
         heading: 'What it is',
         body: [
-          'A desktop app for supervising coding agents. Agent terminals, their questions, task graphs, git diffs and run history sit in one workspace, so I can see what is running, answer what is blocked and review what changed without hopping between terminal windows.',
+          'A desktop app for supervising coding agents. Agent terminals, their questions, task graphs, git diffs, run history and multi-week initiatives sit in one workspace, so I can see what is running, answer what is blocked and review what changed without hopping between terminal windows.',
           'It wraps existing agent CLIs (Claude Code or pi) rather than replacing them. It began as a fork of Wave Terminal; I moved the desktop shell from Electron to Tauri.',
         ],
       },
@@ -88,6 +89,20 @@ export const projects: Project[] = [
         body: [
           'The main design call is a hard line between code and model. A deterministic engine owns scheduling, worktrees, merges and command execution. Agents do implementation and judgment. Anything they cannot safely decide comes to me.',
           'A planned run starts with a review of the plan itself: requirements, dependencies, file ownership, how each task will be verified. The engine then dispatches dependency-ready tasks into isolated git worktrees, reviews each change, merges the lanes into the run’s own branch and runs the checks before anything lands.',
+          'Design comes before code. A brainstorm runs in a canvas beside the agent’s terminal and ends in an approved spec, which becomes a plan the engine can run. Work bigger than one run lives in an initiative, which can start from a Jira ticket.',
+        ],
+      },
+      {
+        heading: 'Many agents, one machine',
+        body: [
+          'Parallel agents share one machine’s memory, and too many at once can run it out. A memory gate starts a new worker only when free memory covers what that project’s workers have needed before, the median of their recorded peaks.',
+          'Under pressure it pauses the youngest worker whose memory is spiking, never a reviewer, and resumes it before its prompt cache expires, so a pause does not cost the agent a full re-read.',
+        ],
+      },
+      {
+        heading: 'Away from the desk',
+        body: [
+          'Questions and approvals reach an installed web app on my phone through a Cloudflare tunnel behind Cloudflare Access, and I can hand an agent to the phone and keep driving it there. Arc holds only the tunnel token, never a Cloudflare API key.',
         ],
       },
       {
@@ -101,7 +116,7 @@ export const projects: Project[] = [
   {
     slug: 'siem',
     title: 'SIEM',
-    description: 'A multi-tenant security platform at MozoX that collects logs from many vendors, detects threats and explains them to analysts.',
+    description: 'Black Diamond, a multi-tenant security platform at MozoX that collects logs from many vendors, detects threats and explains them to analysts.',
     visual: {
       kind: 'console',
       product: 'siem',
@@ -120,6 +135,8 @@ export const projects: Project[] = [
       { label: 'Role', value: 'Full-stack engineer, MozoX' },
       { label: 'When', value: 'April 2023 – now' },
       { label: 'Stack', value: 'Next.js and React, Java, Python, PostgreSQL, Elasticsearch' },
+      { label: 'Product', value: 'blackdiamond.biglabs.net', href: 'https://blackdiamond.biglabs.net/' },
+      { label: 'Try it', value: 'Console on demo data', href: 'https://blackdiamond.biglabs.net/playground/' },
     ],
     sections: [
       {
