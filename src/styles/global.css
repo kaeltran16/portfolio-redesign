@@ -1329,28 +1329,224 @@ html.arriving::after {
   }
 }
 
-.case-shots {
+/* the case text and its screenshots. the page renders both layouts: the deck beside the text on a wide page with js,
+   else each shot under the paragraph that owns it, with no deck and no chips */
+.case-text {
   display: flex;
   flex-direction: column;
-  gap: var(--space2XL);
+  gap: var(--space3XL);
+}
 
-  figure {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spaceM);
-    margin: 0;
+.case-para {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spaceM);
+}
+
+/* a window's title bar keeps its dark chrome in both themes, like the dark apps it frames */
+.deck-bar,
+.shot-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: oklch(23% 0 0);
+  color: var(--white);
+  font-family: var(--monoFontStack);
+}
+
+.shot-bar-note {
+  color: color-mix(in lab, var(--white) 50%, transparent);
+}
+
+.case-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+
+  a {
+    display: block;
+    overflow: hidden;
+    border: 1px solid color-mix(in lab, var(--text) 14%, transparent);
+    border-radius: 8px;
+  }
+
+  .shot-bar {
+    height: 30px;
+    padding: 0 10px;
+    font-size: calc((12 / 16) * 1rem);
   }
 
   img {
+    display: block;
+    width: 100%;
     height: auto;
-    border: 1px solid color-mix(in lab, var(--text) 12%, transparent);
-    border-radius: 8px;
   }
 
   figcaption {
     max-width: 68ch;
+    font-size: calc((14 / 16) * 1rem);
+    line-height: 1.55;
     color: var(--textLight);
-    line-height: 1.6;
+  }
+}
+
+.case-chip,
+.deck {
+  display: none;
+}
+
+/* pressed while its shot is in front. the text takes the primary colour, as the accent is about 2.4:1 on light */
+.case-chip {
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--spaceS);
+  min-height: 32px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid color-mix(in lab, var(--text) 20%, transparent);
+  border-radius: 6px;
+  color: var(--textLight);
+  fill: currentColor;
+  font-family: var(--monoFontStack);
+  font-size: calc((13 / 16) * 1rem);
+  cursor: pointer;
+  transition:
+    color var(--durationS) var(--bezierFastoutSlowin),
+    border-color var(--durationS) var(--bezierFastoutSlowin);
+
+  &[aria-pressed='true'] {
+    color: var(--primary);
+    border-color: var(--accent);
+  }
+}
+
+/* the windows behind the front one (k steps back) step right and up and darken. --steps (one less than the
+   windows) and --tallest (the tallest shot fitted to a window's width) come from the page */
+.deck {
+  --stepX: 16px;
+  --stepY: 14px;
+  --bar: 36px;
+  --gap: 20px;
+  --captionSize: calc((15 / 16) * 1rem);
+  --captionLine: 1.55;
+  /* a window body is at most 520px, as the board draws it, and short enough that the stuck deck, its steps and a
+     three-line caption fit under the header with a margin below */
+  --fit: min(
+    520px,
+    100svh - var(--headerBottom) - var(--bar) - 2px - var(--steps) * var(--stepY) - var(--gap) - 3 * var(--captionLine) * var(--captionSize) - var(--spaceL),
+    var(--tallest)
+  );
+
+  container-type: inline-size;
+  position: sticky;
+  top: var(--headerBottom);
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.deck-stage {
+  position: relative;
+  height: calc(var(--fit) + var(--bar) + 2px + var(--steps) * var(--stepY));
+}
+
+.deck-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--steps) + 1 - var(--k));
+  width: calc(100% - var(--steps) * var(--stepX));
+  overflow: hidden;
+  background: oklch(14% 0 0);
+  border: 1px solid color-mix(in lab, var(--white) 14%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 24px 48px oklch(0% 0 0 / 0.45);
+  translate: calc(var(--k) * var(--stepX)) calc((var(--steps) - var(--k)) * var(--stepY));
+  filter: brightness(calc(1 - var(--k) * 0.12));
+  transition:
+    translate var(--durationM) var(--bezierFastoutSlowin),
+    filter var(--durationM) var(--bezierFastoutSlowin);
+}
+
+.deck-bar {
+  width: 100%;
+  height: var(--bar);
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in lab, var(--white) 10%, transparent);
+  font-size: calc((13 / 16) * 1rem);
+  cursor: pointer;
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  /* inside, as the window clips anything outside it */
+  &:focus-visible {
+    outline-color: var(--white);
+    outline-offset: -4px;
+  }
+}
+
+/* fitted inside the body, top-aligned, never past its natural css width (set on the image by the page) */
+.deck-body {
+  height: var(--fit);
+
+  img {
+    display: block;
+    height: auto;
+    max-height: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+    object-position: top;
+  }
+}
+
+.deck-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--spaceL);
+  max-width: calc(100% - var(--steps) * var(--stepX));
+}
+
+.deck-caption {
+  margin: 0;
+  font-size: var(--captionSize);
+  line-height: var(--captionLine);
+  color: var(--textLight);
+}
+
+.deck-full {
+  flex: none;
+  font-family: var(--monoFontStack);
+  font-size: calc((14 / 16) * 1rem);
+  color: var(--textBody);
+}
+
+/* the board's 440px text column and 56px gap, with the deck stuck in the other column for the whole run of text */
+@media (width > 1040px) {
+  .js .case-body:has(> .deck) {
+    display: grid;
+    grid-template-columns: 440px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+
+    .case-para {
+      gap: 10px;
+    }
+  }
+
+  .js .deck {
+    display: flex;
+  }
+
+  .js .case-chip {
+    display: inline-flex;
+  }
+
+  .js .case-shot {
+    display: none;
   }
 }
 

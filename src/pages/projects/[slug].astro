@@ -3,16 +3,28 @@ import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import ProjectVisual from '../../components/ProjectVisual.astro';
 import { name, projects } from '../../data';
+import { placeShots } from '../../lib/shots';
 
 export function getStaticPaths() {
   return projects.map((project, i) => ({ params: { slug: project.slug }, props: { index: i } }));
 }
 
 const { index } = Astro.props as { index: number };
-const { title, description, visual, facts, sections, shots } = projects[index];
+const { title, description, visual, facts, sections, shots = [] } = projects[index];
 // shots are captured at 2x, so half their pixel width is their natural css width
 const cssWidth = (w: number) => Math.round(w / 2);
 const next = projects[(index + 1) % projects.length];
+
+const grid = placeShots(sections, shots);
+const pad = (n: number) => String(n).padStart(2, '0');
+// a deck window is under 700 css px wide; 1400 serves a 2x screen
+const DECK_WIDTHS = [700, 1400];
+const deckWidths = (w: number) => [...new Set(DECK_WIDTHS.map(d => Math.min(d, w)))];
+// the window body stands as tall as the tallest shot fitted to the window's width (100cqw is the deck's), never
+// past its natural css size; the css caps it further
+const tallest = `max(${shots
+  .map(({ image }) => `min(${cssWidth(image.height)}px, (100cqw - var(--steps) * var(--stepX)) * ${image.height / image.width})`)
+  .join(', ')})`;
 ---
 
 <Base title={`${title} | ${name}`} description={description}>
@@ -43,36 +55,99 @@ const next = projects[(index + 1) % projects.length];
       <ProjectVisual visual={visual} still />
     </header>
 
-    {
-      sections.map(({ heading, body }) => (
-        <section class="case-section">
-          <h2>{heading}</h2>
-          <div class="prose">{body.map(p => <p>{p}</p>)}</div>
-        </section>
-      ))
-    }
+    {/* both layouts are rendered and css picks one: the deck beside the text on a wide page with js, else each shot
+      under the paragraph that owns it */}
+    <div class="case-body">
+      <div class="case-text">
+        {
+          sections.map(({ heading, body }, i) => (
+            <section class="case-section">
+              <h2>{heading}</h2>
+              <div class="prose">
+                {body.map((text, j) => {
+                  const cell = grid[i][j];
+                  if (!cell) return <p>{text}</p>;
+                  const { image, name: shotName, alt, caption } = shots[cell.shot];
+                  return (
+                    <div class="case-para" data-shot={cell.shot}>
+                      <p>{text}</p>
+                      <button
+                        class="case-chip"
+                        type="button"
+                        data-chip={cell.shot}
+                        aria-pressed={String(cell.shot === 0)}
+                        aria-label={`Show screenshot ${cell.shot + 1}: ${shotName}`}
+                      >
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M4 4h16v12H4zm2 2v8h12V6zM8 18h8v2H8z" /></svg>
+                        {pad(cell.shot + 1)} {shotName}
+                      </button>
+                      {cell.owns && (
+                        <figure class="case-shot">
+                          <a
+                            href={image.src}
+                            target="_blank"
+                            rel="noopener"
+                            aria-label={`Open ${shotName} full size`}
+                            style={`max-width: min(100%, ${cssWidth(image.width)}px)`}
+                          >
+                            <span class="shot-bar">
+                              <span>{shotName}</span>
+                              <span class="shot-bar-note">tap for full size</span>
+                            </span>
+                            <Image
+                              src={image}
+                              alt={alt}
+                              widths={[cssWidth(image.width), image.width]}
+                              sizes={`(max-width: ${cssWidth(image.width)}px) 100vw, ${cssWidth(image.width)}px`}
+                            />
+                          </a>
+                          <figcaption>{caption}</figcaption>
+                        </figure>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        }
+      </div>
 
-    {
-      shots && (
-        <section class="case-section">
-          <h2>Screenshots</h2>
-          <div class="case-shots">
-            {shots.map(({ image, alt, caption }) => (
-              <figure>
-                <Image
-                  src={image}
-                  alt={alt}
-                  widths={[cssWidth(image.width), image.width]}
-                  sizes={`(max-width: ${cssWidth(image.width)}px) 100vw, ${cssWidth(image.width)}px`}
-                  style={`max-width: min(100%, ${cssWidth(image.width)}px)`}
-                />
-                <figcaption>{caption}</figcaption>
-              </figure>
-            ))}
+      {
+        shots.length > 0 && (
+          <div class="deck" data-deck style={`--steps: ${shots.length - 1}; --tallest: ${tallest}`}>
+            <div class="deck-stage">
+              {shots.map(({ image, name: shotName, alt, caption }, i) => (
+                <div class="deck-window" data-caption={caption} data-full={image.src} style={`--k: ${i}`}>
+                  <button
+                    class="deck-bar"
+                    type="button"
+                    aria-label={`Bring ${shotName} to the front`}
+                    aria-disabled={i === 0 ? 'true' : undefined}
+                  >
+                    <span>{shotName}</span>
+                    <span class="shot-bar-note">{pad(i + 1)} / {pad(shots.length)}</span>
+                  </button>
+                  <div class="deck-body">
+                    <Image
+                      src={image}
+                      alt={alt}
+                      widths={deckWidths(image.width)}
+                      sizes="700px"
+                      style={`width: min(100%, ${cssWidth(image.width)}px)`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div class="deck-foot">
+              <p class="deck-caption" aria-live="polite">{shots[0].caption}</p>
+              <a class="deck-full inline-link" href={shots[0].image.src} target="_blank" rel="noopener">Full size</a>
+            </div>
           </div>
-        </section>
-      )
-    }
+        )
+      }
+    </div>
 
     <a class="case-next" href={`/projects/${next.slug}`}>
       <span class="case-next-label">Next project</span>
@@ -80,3 +155,7 @@ const next = projects[(index + 1) % projects.length];
     </a>
   </main>
 </Base>
+
+<script>
+  import '../../scripts/deck';
+</script>

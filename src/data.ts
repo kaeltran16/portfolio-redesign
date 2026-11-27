@@ -47,6 +47,8 @@ export type Visual =
   | { kind: 'console'; product: 'arc'; label: string; steps: ConsoleStep<ArcPanel>[] }
   // a phone slides one screen per scroll step; a phone that does not step shows the first
   | { kind: 'phone'; screens: { name: string; image: ImageMetadata; alt: string; caption: string }[] };
+// a paragraph of a case section: the 0-based index into that section's body
+export type ShotPlace = { heading: string; paragraph: number };
 type Project = {
   slug: string;
   title: string;
@@ -54,8 +56,8 @@ type Project = {
   visual: Visual;
   facts: { label: string; value: string; href?: string }[];
   sections: { heading: string; body: string[] }[];
-  // screenshots of the real product, captured at 2x, shown below the case text
-  shots?: { image: ImageMetadata; alt: string; caption: string }[];
+  // screenshots of the real product, captured at 2x, shown beside the case text, in text order
+  shots?: { image: ImageMetadata; name: string; alt: string; caption: string; at: ShotPlace; alsoAt?: ShotPlace[] }[];
 };
 
 export const projects: Project[] = [
@@ -155,31 +157,44 @@ export const projects: Project[] = [
     shots: [
       {
         image: arcHub,
+        name: 'Hub',
+        at: { heading: 'What it is', paragraph: 0 },
+        alsoAt: [{ heading: 'Work bigger than one run', paragraph: 0 }],
         alt: 'Arc’s Hub: a banner of five things waiting on me, two initiatives with progress bars, three live runs and a feed of what happened while I was away',
         caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Every Arc shot here is the dev build on test fixtures.',
       },
       {
         image: arcBrainstorm,
+        name: 'Brainstorm',
+        at: { heading: 'Design before code', paragraph: 0 },
         alt: 'Brainstorm mode beside an agent: question 4 of the design, when on-call should be paged, with four options and the agent’s pick marked',
         caption: 'Brainstorm mode. Before any code, the agent asks one question at a time in a pane beside its terminal, each with its own pick marked.',
       },
       {
         image: arcDesign,
+        name: 'Design',
+        at: { heading: 'Design before code', paragraph: 1 },
         alt: 'Confirm the design: eight decisions, three still the agent’s guess with That’s right and Edit, beside the questions decided so far and where each answer went',
         caption: 'Every decision in the design has to be mine before a run builds it. The agent’s guesses wait for That’s right or Edit, and each answer shows the decision it went into.',
       },
       {
         image: arcRun,
+        name: 'Run',
+        at: { heading: 'How a run works', paragraph: 1 },
         alt: 'An orchestrator run in lanes beside its lead agent: eight tasks, one merged, several working, one asking the lead, one failed, and final verification waiting',
         caption: 'A run in lanes: each task gets its own agent and worktree. One has merged, one is asking for a call, one failed, and the final verification waits for all of them.',
       },
       {
         image: arcAgent,
+        name: 'Transcript',
+        at: { heading: 'Reading an agent', paragraph: 0 },
         alt: 'An agent’s transcript drawn as cards: a go test card with one failed test and its message, and a git diff card with the changed lines',
         caption: 'An agent’s transcript, drawn as cards rather than terminal text: the failing test with its message, then the diff.',
       },
       {
         image: arcAsk,
+        name: 'Question',
+        at: { heading: 'Reading an agent', paragraph: 1 },
         alt: 'An agent asking which cases the new tests should cover, as a form with checkboxes, under a Plan, Build, Land diagram it drew',
         caption: 'A question from an agent arrives as a form in its transcript, answered in place, here under a diagram it drew.',
       },
@@ -245,18 +260,24 @@ export const projects: Project[] = [
     shots: [
       {
         image: siemInvestigation,
+        name: 'AI review',
+        at: { heading: 'What I worked on', paragraph: 2 },
         alt: 'An AI investigation of a detection: real threat, 13 tool calls and 9 model calls, 10 claims with 2 marked unsupported, a 9-step route, the engine’s conclusion and the rule it proposes, which passed its checks',
         caption: 'The AI review on a production detection. It made 13 tool calls, marked 2 of its 10 claims as unsupported by them, and proposed a rule that passed its checks. Customer names, addresses and hosts replaced.',
       },
       {
-        image: siemAttackGraph,
-        alt: 'An attack graph: 203.0.113.61 with 20 denied connections to vpn-gw-01 and one allowed login as j.doe',
-        caption: 'The correlation engine joins one source’s denied probes and its one successful login into a single story. Demo data from the public playground.',
-      },
-      {
         image: siemAssistant,
+        name: 'Assistant',
+        at: { heading: 'What I worked on', paragraph: 3 },
         alt: 'The assistant answering whether any connection from an address got through: none did, all were failed TCP connections from one country, and the events carry no blacklist field to judge by, followed by a table of the targeted addresses',
         caption: 'The assistant on a live search. It answers from the events and says what they cannot tell it, here whether the address is blacklisted. Customer addresses replaced.',
+      },
+      {
+        image: siemAttackGraph,
+        name: 'Attack graph',
+        at: { heading: 'What I worked on', paragraph: 4 },
+        alt: 'An attack graph: 203.0.113.61 with 20 denied connections to vpn-gw-01 and one allowed login as j.doe',
+        caption: 'The correlation engine joins one source’s denied probes and its one successful login into a single story. Demo data from the public playground.',
       },
     ],
   },
