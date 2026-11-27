@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import ProjectVisual from '../../components/ProjectVisual.astro';
 import { name, projects } from '../../data';
@@ -8,7 +9,9 @@ export function getStaticPaths() {
 }
 
 const { index } = Astro.props as { index: number };
-const { title, description, visual, facts, sections } = projects[index];
+const { title, description, visual, facts, sections, shots } = projects[index];
+// shots are captured at 2x, so half their pixel width is their natural css width
+const cssWidth = (w: number) => Math.round(w / 2);
 const next = projects[(index + 1) % projects.length];
 ---
 
@@ -47,6 +50,28 @@ const next = projects[(index + 1) % projects.length];
           <div class="prose">{body.map(p => <p>{p}</p>)}</div>
         </section>
       ))
+    }
+
+    {
+      shots && (
+        <section class="case-section">
+          <h2>Screenshots</h2>
+          <div class="case-shots">
+            {shots.map(({ image, alt, caption }) => (
+              <figure>
+                <Image
+                  src={image}
+                  alt={alt}
+                  widths={[cssWidth(image.width), image.width]}
+                  sizes={`(max-width: ${cssWidth(image.width)}px) 100vw, ${cssWidth(image.width)}px`}
+                  style={`max-width: min(100%, ${cssWidth(image.width)}px)`}
+                />
+                <figcaption>{caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )
     }
 
     <a class="case-next" href={`/projects/${next.slug}`}>

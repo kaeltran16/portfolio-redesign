@@ -1,9 +1,13 @@
 // shared by Home and the case-study pages. case-study copy is a draft until khang finalizes it.
 import type { ImageMetadata } from 'astro';
+import arcHub from './assets/arc-hub.png';
 import opalPal from './assets/opal-pal.png';
 import opalToday from './assets/opal-today.png';
 import opalWorkout from './assets/opal-workout.png';
 import opalYou from './assets/opal-you.png';
+import siemAssistant from './assets/siem-assistant.png';
+import siemAttackGraph from './assets/siem-attack-graph.png';
+import siemInvestigation from './assets/siem-investigation.png';
 
 export const name = 'Khang Tran';
 export const role = 'Full-stack';
@@ -45,6 +49,8 @@ type Project = {
   visual: Visual;
   facts: { label: string; value: string; href?: string }[];
   sections: { heading: string; body: string[] }[];
+  // screenshots of the real product, captured at 2x, shown below the case text
+  shots?: { image: ImageMetadata; alt: string; caption: string }[];
 };
 
 export const projects: Project[] = [
@@ -115,6 +121,14 @@ export const projects: Project[] = [
         ],
       },
     ],
+    // captured from the dev build with fixture data, not my real projects
+    shots: [
+      {
+        image: arcHub,
+        alt: 'Arc’s Hub: a banner of five things waiting on me, two initiatives with progress bars, three live runs and a feed of what happened while I was away',
+        caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Fixture data.',
+      },
+    ],
   },
   {
     slug: 'siem',
@@ -171,6 +185,23 @@ export const projects: Project[] = [
           'Onboarding a new log source went from about a week to minutes, and around a fifth of all log volume now goes through the AI parsing pipeline.',
           'On two production tenants over 30 days, grouping detections cut the analyst triage queue by 95–97%.',
         ],
+      },
+    ],
+    shots: [
+      {
+        image: siemInvestigation,
+        alt: 'An AI investigation of a detection: real threat, 13 tool calls and 9 model calls, 10 claims with 2 marked unsupported, a 9-step route, the engine’s conclusion and the rule it proposes, which passed its checks',
+        caption: 'The AI review on a production detection. It made 13 tool calls, marked 2 of its 10 claims as unsupported by them, and proposed a rule that passed its checks. Customer names, addresses and hosts replaced.',
+      },
+      {
+        image: siemAttackGraph,
+        alt: 'An attack graph: 203.0.113.61 with 20 denied connections to vpn-gw-01 and one allowed login as j.doe',
+        caption: 'The correlation engine joins one source’s denied probes and its one successful login into a single story. Demo data from the public playground.',
+      },
+      {
+        image: siemAssistant,
+        alt: 'The assistant answering whether any connection from an address got through: none did, all were failed TCP connections from one country, and the events carry no blacklist field to judge by, followed by a table of the targeted addresses',
+        caption: 'The assistant on a live search. It answers from the events and says what they cannot tell it, here whether the address is blacklisted. Customer addresses replaced.',
       },
     ],
   },

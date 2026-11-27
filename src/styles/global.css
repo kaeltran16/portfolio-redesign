@@ -1329,6 +1329,31 @@ html.arriving::after {
   }
 }
 
+.case-shots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space2XL);
+
+  figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spaceM);
+    margin: 0;
+  }
+
+  img {
+    height: auto;
+    border: 1px solid color-mix(in lab, var(--text) 12%, transparent);
+    border-radius: 8px;
+  }
+
+  figcaption {
+    max-width: 68ch;
+    color: var(--textLight);
+    line-height: 1.6;
+  }
+}
+
 .case-next {
   display: flex;
   flex-direction: column;
