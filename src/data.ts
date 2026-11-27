@@ -1,6 +1,6 @@
 // shared by Home and the case-study pages. case-study copy is a draft until khang finalizes it.
 import type { ImageMetadata } from 'astro';
-import opalAreas from './assets/opal-areas.png';
+import opalPal from './assets/opal-pal.png';
 import opalToday from './assets/opal-today.png';
 import opalWorkout from './assets/opal-workout.png';
 import opalYou from './assets/opal-you.png';
@@ -178,7 +178,8 @@ export const projects: Project[] = [
     slug: 'opal',
     title: 'opal',
     description: 'An iOS app for money, movement and daily rituals, with Pal, an LLM assistant that logs what I tell it, plans my day and finds the patterns between them.',
-    // captured from the web build with seed data (dart_defines/dev.json), not real personal data
+    // captured from the web build with seed data (dart_defines/dev.json), not real personal data; the Pal screen's
+    // reply is the live model's, through the Worker
     visual: {
       kind: 'phone',
       screens: [
@@ -189,10 +190,10 @@ export const projects: Project[] = [
           caption: 'Pal plans the day and leads with the one thing worth doing now: leg day moves to Friday, clear of the rain. Code checks each proposal before it shows.',
         },
         {
-          name: 'Areas',
-          image: opalAreas,
-          alt: "opal's Areas screen: rings for Move and Routines, a note that Money is worth a look, and money, nutrition and sleep below",
-          caption: 'Areas rings movement and routines, and points at the one that needs care.',
+          name: 'Pal',
+          image: opalPal,
+          alt: "Pal answering 'Lunch at Tartine was $18, then a 40 min run': it logs the lunch against today's budget and the run against the move goal, each with Undo and Edit",
+          caption: 'One line to Pal becomes two entries. The model answers with tool calls, each checked against a schema before it is saved, and each can be undone.',
         },
         {
           name: 'Workout',

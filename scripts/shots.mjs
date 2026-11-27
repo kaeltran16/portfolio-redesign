@@ -747,7 +747,7 @@ const SCENARIOS = [
       readable(row(OPAL), `${sceneText}, .phone-names button`),
       textInRow(OPAL, CAPTIONS),
     ),
-    step: 'opal scene on a 390px phone, Areas clicked: only the Areas screen in the phone, its name marked and its caption shown, within the width, the caption uncovered',
+    step: 'opal scene on a 390px phone, Pal clicked: only the Pal screen in the phone, its name marked and its caption shown, within the width, the caption uncovered',
   },
   {
     name: 'scenes-anchor',
