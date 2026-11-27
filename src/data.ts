@@ -62,14 +62,14 @@ export const projects: Project[] = [
   {
     slug: 'arc',
     title: 'Arc',
-    description: 'A desktop app for running many coding agents at once without losing track of them. It turns a goal into a reviewed plan, gives each task its own agent and git worktree, and lands nothing that has not passed review and checks. When an agent needs a decision, it asks me in one place, even on my phone.',
+    description: 'A desktop app for running many coding agents at once without losing track of them. An idea becomes a design in a brainstorm beside the agent, the design becomes a reviewed plan, and each task gets its own agent and git worktree. Nothing lands without review and checks, and when an agent needs a decision it asks me in one place, even on my phone.',
     visual: {
       kind: 'console',
       product: 'arc',
       label: 'Arc: the cockpit, with an initiative’s plan, a run’s task graph, an agent at work, its question, the phone and its change landing',
       // one initiative told in order, on this site's own code; drawn after the dev app's cockpit
       steps: [
-        { panel: 'initiative', verb: 'Open', query: 'Reading time', caption: 'Work bigger than one run lives in an initiative, a plan of chunks that shows what is done and what is next.', label: 'Initiatives' },
+        { panel: 'initiative', verb: 'Open', query: 'Reading time', caption: 'Work starts as a brainstorm and a spec. What outgrows one run lives in an initiative: its chunks done, active and next.', label: 'Initiatives' },
         { panel: 'run', verb: 'Run', query: 'Reading time on case pages', caption: 'A run’s plan is reviewed first. The engine then starts each ready task, holding a worker until there is memory for it.', label: 'Orchestrator' },
         { panel: 'worker', verb: 'Watch', query: 'Case page label', caption: 'Each task gets its own agent in its own worktree, and its card shows what it read, changed and ran.', label: 'Agents' },
         { panel: 'ask', verb: 'Answer', query: '4 min read', caption: 'A decision it should not make alone comes back to me as a card, answered in place.', label: 'Questions' },
@@ -87,8 +87,8 @@ export const projects: Project[] = [
       {
         heading: 'What it is',
         body: [
-          'A desktop app for supervising coding agents. Agent terminals, their questions, task graphs, git diffs, run history and multi-week initiatives sit in one workspace, so I can see what is running, answer what is blocked and review what changed without hopping between terminal windows.',
-          'It wraps existing agent CLIs (Claude Code or pi) rather than replacing them. It began as a fork of Wave Terminal; I moved the desktop shell from Electron to Tauri.',
+          'A desktop app for supervising coding agents. It wraps the agent CLIs I already use (Claude Code and pi) rather than replacing them, and gives the work around them one window: a Hub for what is waiting on me, the agents themselves, code and diffs, past sessions, boards and token usage.',
+          'It began as a fork of Wave Terminal; I moved the desktop shell from Electron to Tauri.',
         ],
       },
       {
@@ -99,11 +99,36 @@ export const projects: Project[] = [
         ],
       },
       {
-        heading: 'How it works',
+        heading: 'Design before code',
+        body: [
+          'When an agent brainstorms, Arc draws the brainstorm in place of its terminal: the question it is waiting on, one at a time with its own pick marked, and the design’s parts as they form, with mockups beside them. Every answer reaches the agent as one line of text, so the agent stays the only writer of the brainstorm and it survives a restart.',
+          'A run does not start on a guess. Each decision in the design is either mine or still the agent’s guess, waiting for That’s right or Edit. Once all of them are mine, a builder checks the design, and the approved spec becomes a plan the engine can run.',
+        ],
+      },
+      {
+        heading: 'How a run works',
         body: [
           'The main design call is a hard line between code and model. A deterministic engine owns scheduling, worktrees, merges and command execution. Agents do implementation and judgment. Anything they cannot safely decide comes to me.',
-          'A planned run starts with a review of the plan itself: requirements, dependencies, file ownership, how each task will be verified. The engine then dispatches dependency-ready tasks into isolated git worktrees, reviews each change, merges the lanes into the run’s own branch and runs the checks before anything lands.',
-          'Design comes before code. A brainstorm runs in a canvas beside the agent’s terminal and ends in an approved spec, which becomes a plan the engine can run. Work bigger than one run lives in an initiative, which can start from a Jira ticket.',
+          'A run starts with a review of the plan itself: requirements, dependencies, file ownership, how each task will be verified. The engine then dispatches dependency-ready tasks into isolated git worktrees, reviews each change, merges the lanes into the run’s own branch and runs the checks before anything lands. The run shows as lanes and as a task graph, so what merged, what is working, what is asking and what failed read at a glance.',
+        ],
+      },
+      {
+        heading: 'Reading an agent',
+        body: [
+          'The terminal is a keystroke away, but by default Arc draws the agent’s transcript. Each turn folds into one line of what it read, changed and ran; a test run becomes a pass and fail card with the failing case; diffs and images render inline; and the charts and diagrams an agent writes are drawn.',
+          'Questions and permission requests arrive as forms in the transcript and are answered in place, without hunting for the terminal that asked.',
+        ],
+      },
+      {
+        heading: 'Reviewing what changed',
+        body: [
+          'The Diff surface reads any agent’s, run’s or project’s changes, compares refs and marks files as reviewed. Comments left on lines go back to the agent that made the change as one prompt, and each comment follows its lines while the agent keeps working.',
+        ],
+      },
+      {
+        heading: 'Work bigger than one run',
+        body: [
+          'Multi-week work lives in an initiative, a list of chunks with dated notes that can start from a Jira ticket. Initiatives, notes and Arc’s settings live in a vault that syncs across my machines through git.',
         ],
       },
       {
