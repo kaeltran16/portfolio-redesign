@@ -1,9 +1,9 @@
 ---
 // the labels around a product console on home, after the hero of the siem product's website (apps/website
 // HeroConsole.astro in the siem repo): one label per panel, three down each side on the console's panel rows, each
-// wired to its panel. the script plays the steps on a timer by writing the row's data-step, which console.css and
-// scenes.css already light from; a label click jumps to its step. labels come in the panels' dom order, left
-// column top to bottom, then the right
+// wired to its panel. play.ts plays the steps on a timer and a label click jumps to its step. labels come in the
+// panels' dom order, left column top to bottom, then the right
+import PlayToggle from './PlayToggle.astro';
 import '../styles/orbit.css';
 
 type Props = { labels: { at: number; name: string }[] };
@@ -14,7 +14,7 @@ const ROWS = 3;
 const LANES = [178, 308];
 ---
 
-<div class="orbit-stage" data-orbit={labels.length}>
+<div class="orbit-stage" data-play={labels.length}>
   {LANES.flatMap(y => ['left', 'right'].map(side => <span class="orbit-lane" data-side={side} style={`--y: ${y}`} aria-hidden="true"><i></i><i></i></span>))}
   <slot />
   <ul class="orbit-labels" aria-label="Parts of the product">
@@ -26,74 +26,5 @@ const LANES = [178, 308];
       ))
     }
   </ul>
-  <button class="orbit-toggle" type="button" aria-label="Pause" hidden>
-    <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" /></svg>
-  </button>
+  <PlayToggle />
 </div>
-
-<script>
-  // how long a step stays, how much longer a clicked one holds, and the timer's tick
-  const DWELL_MS = 5600;
-  const HOLD_MS = 9000;
-  const TICK_MS = 200;
-  const PAUSE_ICON = 'M7 5h3v14H7zM14 5h3v14h-3z';
-  const PLAY_ICON = 'M8 5v14l11-7z';
-
-  document.querySelectorAll<HTMLElement>('[data-orbit]').forEach(stage => {
-    const row = stage.closest<HTMLElement>('.project');
-    if (!row) return;
-    const steps = Number(stage.dataset.orbit);
-    const buttons = [...stage.querySelectorAll<HTMLButtonElement>('.orbit-label button')];
-    const toggle = stage.querySelector<HTMLButtonElement>('.orbit-toggle')!;
-    const icon = toggle.querySelector('path')!;
-    let step = 1;
-    let dwell = 0;
-    let playing = true;
-    let hover = false;
-    let focused = false;
-    let seen = false;
-
-    const show = (k: number) => {
-      step = k;
-      dwell = 0;
-      row.dataset.step = String(k);
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.at) === k)));
-    };
-    stage.dataset.live = '';
-    buttons.forEach(b =>
-      b.addEventListener('click', () => {
-        show(Number(b.dataset.at));
-        dwell = -HOLD_MS;
-      }),
-    );
-    // under reduced motion nothing plays by itself and every panel stays lit; a label click still shows its step
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    // a mouse over the stage pauses it (a finger does not hover), and so does keyboard focus on a label
-    const over = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') hover = e.type === 'pointerenter';
-    };
-    stage.addEventListener('pointerenter', over);
-    stage.addEventListener('pointerleave', over);
-    stage.addEventListener('focusin', e => (focused = (e.target as HTMLElement).matches(':focus-visible')));
-    stage.addEventListener('focusout', () => (focused = false));
-    new IntersectionObserver(([entry]) => (seen = entry.isIntersecting)).observe(stage);
-
-    const setToggle = () => {
-      toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-      icon.setAttribute('d', playing ? PAUSE_ICON : PLAY_ICON);
-    };
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => {
-      playing = !playing;
-      setToggle();
-    });
-
-    show(1);
-    setInterval(() => {
-      if (!playing || hover || focused || !seen || document.hidden) return;
-      dwell += TICK_MS;
-      if (dwell >= DWELL_MS) show((step % steps) + 1);
-    }, TICK_MS);
-  });
-</script>

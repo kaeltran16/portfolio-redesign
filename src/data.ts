@@ -177,7 +177,7 @@ export const projects: Project[] = [
   {
     slug: 'opal',
     title: 'opal',
-    description: 'An iOS app for money, movement, and the little rituals that hold your day together.',
+    description: 'An iOS app for money, movement and daily rituals, with Pal, an LLM assistant that logs what I tell it, plans my day and finds the patterns between them.',
     // captured from the web build with seed data (dart_defines/dev.json), not real personal data
     visual: {
       kind: 'phone',
@@ -186,7 +186,7 @@ export const projects: Project[] = [
           name: 'Today',
           image: opalToday,
           alt: "opal's Today screen: Pal suggests moving leg day to Friday because of rain, above the day's rituals",
-          caption: 'Today leads with the one thing worth doing now: Pal moves leg day to Friday, clear of the rain.',
+          caption: 'Pal plans the day and leads with the one thing worth doing now: leg day moves to Friday, clear of the rain. Code checks each proposal before it shows.',
         },
         {
           name: 'Areas',
@@ -204,14 +204,14 @@ export const projects: Project[] = [
           name: 'You',
           image: opalYou,
           alt: "opal's You screen: Pal noticed mood runs higher on ritual days, above other patterns in spending and sleep",
-          caption: 'You is where Pal reads across areas, like mood running higher on days the rituals get done.',
+          caption: 'You shows what Pal found across areas, like mood running higher on ritual days. Code proves the pattern; the model only puts it into words.',
         },
       ],
     },
     facts: [
       { label: 'Role', value: 'Solo, personal project' },
       { label: 'When', value: 'June 2026 – now' },
-      { label: 'Stack', value: 'Flutter, Riverpod, Drift; a Cloudflare Worker and D1 backend in TypeScript' },
+      { label: 'Stack', value: 'Flutter, Riverpod, Drift; a Cloudflare Worker and D1 backend in TypeScript; an LLM through OpenRouter' },
     ],
     sections: [
       {
@@ -226,6 +226,15 @@ export const projects: Project[] = [
         body: [
           'I tracked spending in one app, workouts in another and habits in a third, and none of them knew about the others. The interesting questions sit between them: whether a rainy day should move leg day, or what a heavy week did to sleep.',
           'One app with one assistant that can read across all of it was the simplest way to ask those questions.',
+        ],
+      },
+      {
+        heading: 'Pal, the assistant',
+        body: [
+          'Pal is an LLM behind the Worker, reached through OpenRouter. A line like “12k coffee, then a 40 minute run” becomes an expense and a workout: the model answers with tool calls, and each call is checked against a schema before anything is saved, so a malformed one is dropped rather than written. The same calls log meals with a calorie estimate, set goals and build a workout routine from my own exercise library.',
+          'It plans as well as logs: the day’s agenda, the next workout, a new routine. Code checks what the model claims against the data before it shows. A workout suggestion that says I skipped legs when I trained them yesterday is drawn again, then replaced by a computed reason; a routine whose rationale names muscles its exercises do not work loses the rationale; a reply that thinks aloud is asked for again.',
+          'Patterns follow one rule: code finds them, the model narrates them. A correlation engine on the phone tests every pair of areas against a strict statistical bar, and only the strongest relationship that clears it reaches Pal, with a computed sentence as the fallback. It replaced earlier pattern notes that cited counts the data did not hold.',
+          'Pal keeps up to 20 lasting facts about me, which it remembers and forgets through the same tool calls. Spending also arrives from receipt emails, with card numbers, phone numbers and addresses masked before the text reaches the model.',
         ],
       },
       {

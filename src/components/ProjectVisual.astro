@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import type { Visual } from '../data';
 import ArcCockpit from './ArcCockpit.astro';
+import PlayToggle from './PlayToggle.astro';
 import SiemConsole from './SiemConsole.astro';
 import '../styles/scenes.css';
 
@@ -11,10 +12,11 @@ const steps = visual.kind === 'phone' ? visual.screens : visual.steps;
 const captions = still ? [] : steps.map(s => s.caption);
 const scene = captions.length > 0;
 const pad = (n: number) => String(n).padStart(2, '0');
-// a product console plays its steps on a timer, its labels around it (Orbit.astro); the phone steps with the scroll
+// every visual on home plays its steps on a timer (play.ts): a product console with its labels around it
+// (Orbit.astro), the phone with its screen names under it
 const orbit = scene && visual.kind === 'console';
 const Wrap = scene ? 'figure' : Fragment;
-const wrap = orbit ? { class: 'orbit' } : scene ? { class: 'scene', 'data-steps': captions.length } : {};
+const wrap = orbit ? { class: 'orbit' } : scene ? { class: 'scene', 'data-play': captions.length } : {};
 // a still phone shows its first screen only. the later screens wait clipped beside the phone, where lazy loading
 // would hold them back until they slide in, so they load eagerly
 const screens = visual.kind === 'phone' ? (scene ? visual.screens : visual.screens.slice(0, 1)) : [];
@@ -41,9 +43,16 @@ const screens = visual.kind === 'phone' ? (scene ? visual.screens : visual.scree
     )}
   </div>
   {scene && visual.kind === 'phone' && (
-    <ol class="phone-names" aria-hidden="true">
-      {visual.screens.map(({ name }, i) => <li data-at={i + 1}>{name}</li>)}
-    </ol>
+    <div class="phone-names">
+      <ol aria-label="Screens">
+        {visual.screens.map(({ name }, i) => (
+          <li data-at={i + 1}>
+            <button type="button" data-at={i + 1} aria-pressed="false">{name}</button>
+          </li>
+        ))}
+      </ol>
+      <PlayToggle />
+    </div>
   )}
   {scene && (
     <figcaption>

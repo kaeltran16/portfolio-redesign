@@ -115,31 +115,6 @@
   }
 }
 
-.orbit-toggle {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid color-mix(in lab, var(--text) 30%, transparent);
-  border-radius: 50%;
-  background: var(--background);
-  color: var(--textBody);
-  cursor: pointer;
-  transition:
-    color var(--durationM) ease,
-    border-color var(--durationM) ease;
-
-  &[hidden] {
-    display: none;
-  }
-
-  &:hover {
-    color: var(--textTitle);
-    border-color: color-mix(in lab, var(--accent) 60%, transparent);
-  }
-}
-
 .orbit-lane {
   display: none;
 }
@@ -215,7 +190,7 @@
   }
 
   /* by the console's Live, outside it */
-  .orbit-toggle {
+  .play-toggle {
     position: absolute;
     top: 4px;
     left: calc(50% + 340 * var(--px) + 12px);
