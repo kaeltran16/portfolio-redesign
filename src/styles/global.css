@@ -1448,24 +1448,8 @@ html.arriving::after {
 .deck-stage {
   position: relative;
   height: calc(var(--fit) + var(--bar) + 2px + var(--steps) * var(--stepY));
-  view-transition-name: deck-stage;
-}
-
-/* a jump of several shots reorders the stack inside a view transition (deck.ts), so the deck cross-fades in place
-   rather than sending several windows across it at once. only the deck takes part:
-   with the page captured too, a reorder set off by scrolling would cross-fade the text scrolling past it */
-:root {
-  view-transition-name: none;
-}
-
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-old(deck-stage),
-::view-transition-new(deck-stage) {
-  animation-duration: var(--durationL);
-  animation-timing-function: var(--bezierFastoutSlowin);
+  /* the windows a riffle sends round the stack (deck.ts) take z-indexes past the stack's own, some below 0 */
+  isolation: isolate;
 }
 
 .deck-window {
@@ -1492,14 +1476,6 @@ html.arriving::after {
     opacity: calc(var(--k) * 0.12);
     pointer-events: none;
     transition: opacity var(--durationL) var(--bezierFastoutSlowin);
-  }
-
-  .deck-fading & {
-    transition: none;
-
-    &::after {
-      transition: none;
-    }
   }
 }
 
