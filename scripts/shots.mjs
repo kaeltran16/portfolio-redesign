@@ -844,8 +844,9 @@ const deckStill = `(async () => {
   return errors.join('; ');
 })()`;
 // returns an error string unless there is no deck or chip and each shot shows once, under its owning paragraph, as
-// a link to its full-size file wrapping its title bar and image, then its caption
-const inlineShots = slug => `(() => {
+// a link to its full-size file wrapping its title bar and image, then its caption, and loads. the images are lazy and
+// a capture never scrolls to them, so they are forced to load first
+const inlineShots = slug => `(async () => {
   const shots = ${JSON.stringify(CASE_SHOTS[slug])};
   const errors = [];
   if (document.querySelector('.deck')?.checkVisibility()) errors.push('the deck is shown');
@@ -869,6 +870,12 @@ const inlineShots = slug => `(() => {
     if (!link?.querySelector('img')) errors.push(name + ' image is not inside its link');
     if (!f.querySelector(':scope > figcaption')?.textContent.trim().startsWith(shots[i]?.[4])) errors.push(name + ' caption is missing');
   });
+  await Promise.all(placed.map(async ({ link, name }) => {
+    const img = link?.querySelector('img');
+    if (!img) return;
+    img.loading = 'eager';
+    try { await img.decode(); } catch { errors.push(name + ' image does not load: ' + img.currentSrc); }
+  }));
   return errors.join('; ');
 })()`;
 
@@ -893,9 +900,13 @@ const SCENARIOS = [
     page: `projects/${slug}`,
     waitMs: 1000,
     eval: light ? toggleTheme : undefined,
-    check: allOf(readable('.case', slug === 'opal' ? caseText : `${caseText}, ${light ? shotText : deckText}`), noScene),
+    check: allOf(
+      readable('.case', slug === 'opal' ? caseText : `${caseText}, ${light ? shotText : deckText}`),
+      noScene,
+      ...(light && CASE_SHOTS[slug] ? [inlineShots(slug)] : []),
+    ),
     clip: '.case',
-    step: `${slug} case study at ${viewport.width}px, ${light ? 'light' : 'dark'}: fits the width, text at 4.5:1 or more, the finished visual with no scene`,
+    step: `${slug} case study at ${viewport.width}px, ${light ? 'light' : 'dark'}: fits the width, text at 4.5:1 or more, the finished visual with no scene${light && CASE_SHOTS[slug] ? ', each shot once under its paragraph and loaded' : ''}`,
   }))),
   ...['arc', 'siem'].flatMap(slug => [
     {
@@ -915,7 +926,7 @@ const SCENARIOS = [
       waitMs: 1000,
       check: allOf(inlineShots(slug), readable('.case', `${caseText}, ${shotText}`)),
       clip: '.case',
-      step: `${slug} case page on a 390px phone: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption, nothing wider than the screen`,
+      step: `${slug} case page on a 390px phone: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption, loaded, nothing wider than the screen`,
     },
   ]),
   {
@@ -961,7 +972,7 @@ const SCENARIOS = [
     noJs: true,
     check: allOf(inlineShots('arc'), readable('.case', `${caseText}, ${shotText}`)),
     clip: '.case',
-    step: 'arc case page at 1440px without js: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption',
+    step: 'arc case page at 1440px without js: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption, loaded',
   },
   {
     name: 'case-arc-deck-light',
@@ -1425,6 +1436,22 @@ const clipOf = selector => `(() => {
   const r = document.querySelector('${selector}').getBoundingClientRect();
   return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height, scale: 1 };
 })()`;
+// the software renderer's largest texture: a capture taller than this in device pixels wraps back to its top
+const MAX_CAPTURE_PX = 8192;
+// base64 pngs stacked top to bottom into one, as base64 png. willReadFrequently keeps the canvas in memory rather
+// than in a texture with the same limit
+const joinStrips = strips => `(async () => {
+  const images = await Promise.all(${JSON.stringify(strips.map(strip => `data:image/png;base64,${strip}`))}.map(async src => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  }));
+  const canvas = Object.assign(document.createElement('canvas'), { width: images[0].width, height: images.reduce((sum, img) => sum + img.height, 0) });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  images.reduce((top, img) => (ctx.drawImage(img, 0, top), top + img.height), 0);
+  return canvas.toDataURL('image/png').split(',')[1];
+})()`;
 
 const only = process.env.SHOTS?.split(',');
 const skipped = process.env.SHOTS_SKIP?.split(',').filter(Boolean) ?? [];
@@ -1555,6 +1582,20 @@ async function run({ send, listeners }, s) {
       const timer = setTimeout(() => done(`${s.name}: did not load a page at ${path} within ${NAVIGATION_TIMEOUT_MS / 1000}s`), NAVIGATION_TIMEOUT_MS);
       listeners.push(onNavigation);
     });
+  // the page, or a clip of it in strips of at most MAX_CAPTURE_PX device pixels joined top to bottom, as base64 png
+  const captureClip = async clip => {
+    if (!clip) return (await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data;
+    const stripHeight = Math.floor(MAX_CAPTURE_PX / (s.resize ?? s.viewport).deviceScaleFactor);
+    const strips = [];
+    for (let top = 0; top < clip.height; top += stripHeight) {
+      const strip = { ...clip, y: clip.y + top, height: Math.min(stripHeight, clip.height - top) };
+      strips.push((await send('Page.captureScreenshot', { format: 'png', clip: strip, captureBeyondViewport: true }, sessionId)).data);
+    }
+    if (strips.length === 1) return strips[0];
+    const { result, exceptionDetails } = await evaluate(joinStrips(strips));
+    if (exceptionDetails) throw new Error(`${s.name}: joining ${strips.length} capture strips threw ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    return result.value;
+  };
   const step = s.step ?? `open at ${s.viewport.width}px${s.reduced ? ', reduced motion' : ''}${s.eval ? ', theme toggled' : ''}${s.clip ? `, ${s.clip} captured` : ''}`;
   try {
     await send('Runtime.enable', {}, sessionId);
@@ -1617,7 +1658,7 @@ async function run({ send, listeners }, s) {
     if (s.check) await expectNoError('check', s.check);
     const clip = s.clip && (await evaluate(clipOf(s.clip))).result.value;
     const screenshot = clip ? { format: 'png', clip, captureBeyondViewport: true } : { format: 'png' };
-    const { data } = await send('Page.captureScreenshot', screenshot, sessionId);
+    const data = await captureClip(clip);
     const file = `${s.name}.png`;
     writeFileSync(join(OUT, file), Buffer.from(data, 'base64'));
     console.log(`wrote ${join(OUT, file)}`);
