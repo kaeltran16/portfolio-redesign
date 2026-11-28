@@ -26,6 +26,11 @@ const CHROME = [
 ].find(p => p && existsSync(p));
 
 const desktop = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
+// the keys a scenario's `input` presses, as Input.dispatchKeyEvent takes them
+const KEYS = {
+  Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
+  Tab: { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+};
 const phone = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 const toggleTheme = "document.querySelector('[data-theme-toggle]').click()";
 // returns an error string when the longest role would run past the viewport
@@ -102,6 +107,10 @@ const projectsFit = `(async () => {
 const projectLinksLoad = `Promise.all([...document.querySelectorAll('#projects .button')].map(a => fetch(a.href).then(r => r.ok ? '' : a.getAttribute('href') + ' ' + r.status)))
   .then(failed => failed.filter(Boolean).join(', '))`;
 const caseText = 'h1, .project-description, .case-facts dt, .case-facts dd, .case-section h2, .prose p, .case-back, .case-next-label, .case-next-title';
+// the deck's own text, shown only on a wide page with js; a pressed chip is named so a page without one fails
+const deckText = '.case-chip, .case-chip[aria-pressed="true"], .deck-caption, .deck-full';
+// the inline shots' captions, shown on a phone or without js
+const shotText = '.case-section figcaption';
 const pulsesStill = `[...document.querySelectorAll('.db-live i, .arc-pulse')].some(el => getComputedStyle(el).animationName !== 'none') ? 'a console pulse animates under reduced motion' : ''`;
 // joins checks that each return an error string or '', or a promise of one
 const allOf = (...checks) => `Promise.all([${checks.join(', ')}]).then(errors => errors.filter(Boolean).join('; '))`;
@@ -660,6 +669,216 @@ const sphereChanges = (shown, bare, share) => `(async () => {
   return got >= ${share} ? '' : 'the sphere changes ' + (got * 100).toFixed(2) + '% of the pixels, under ${share * 100}%';
 })()`;
 
+// --- case shots: a deck of windows beside the text on a wide page with js, else each shot under its paragraph.
+// each shot's name in data order, its paragraph as [heading, 0-based index into the section's body], its file and
+// how its caption starts
+const CASE_SHOTS = {
+  arc: [
+    ['Hub', 'What it is', 0, 'arc-hub', 'The Hub:'],
+    ['Brainstorm', 'Design before code', 0, 'arc-brainstorm', 'Brainstorm mode.'],
+    ['Design', 'Design before code', 1, 'arc-design', 'Every decision in the design'],
+    ['Run', 'How a run works', 1, 'arc-run', 'A run in lanes:'],
+    ['Transcript', 'Reading an agent', 0, 'arc-agent', 'An agent’s transcript'],
+    ['Question', 'Reading an agent', 1, 'arc-ask', 'A question from an agent'],
+  ],
+  siem: [
+    ['AI review', 'What I worked on', 2, 'siem-investigation', 'The AI review on'],
+    ['Assistant', 'What I worked on', 3, 'siem-assistant', 'The assistant on'],
+    ['Attack graph', 'What I worked on', 4, 'siem-attack-graph', 'The correlation engine'],
+  ],
+};
+// the share of the viewport height a paragraph's top passes to bring its shot forward, as the board draws it
+const DECK_LINE = 0.45;
+const deckKit = slug => `
+  const shots = ${JSON.stringify(CASE_SHOTS[slug])};
+  const deck = document.querySelector('.deck');
+  const windows = [...document.querySelectorAll('.deck-window')];
+  const barOf = w => w.querySelector('button');
+  const nameOf = w => barOf(w).firstElementChild.textContent.trim();
+  const errors = [];
+  const settle = async () => {
+    await ${frames};
+    // the deck's own: the head's console pulses for ever
+    await Promise.all((deck?.getAnimations({ subtree: true }) ?? []).map(a => a.finished));
+  };
+  // the front window is the one drawn at the stage's bottom-left corner, where no window behind reaches
+  const front = () => {
+    const r = deck.querySelector('.deck-stage').getBoundingClientRect();
+    return windows.find(w => w.contains(document.elementFromPoint(r.left + 24, r.bottom - 24)));
+  };
+  // the whole stage on screen, its bottom at the viewport's: at the top of the page it starts below the fold
+  const showStage = async () => {
+    scrollBy({ top: Math.max(0, deck.querySelector('.deck-stage').getBoundingClientRect().bottom - innerHeight + 8), behavior: 'instant' });
+    await settle();
+  };
+  const pressed = () => [...document.querySelectorAll('.case-chip[aria-pressed="true"]')].map(c => c.textContent.trim()).join(', ');
+  const paragraph = (heading, i) => [...document.querySelectorAll('.case-section')]
+    .find(s => s.querySelector('h2').textContent.trim() === heading).querySelectorAll('.prose p')[i];
+  const toLine = async p => {
+    scrollBy({ top: p.getBoundingClientRect().top - innerHeight * ${DECK_LINE} + 4, behavior: 'instant' });
+    await settle();
+  };
+  // clicks a window behind where it shows: the top of its title bar, above the next window
+  const clickBar = w => {
+    const r = barOf(w).getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 7);
+    if (!barOf(w).contains(hit)) errors.push(nameOf(w) + ' title bar is covered where it shows');
+    hit.click();
+  };
+  // expects shot i in front: its window at the front reading its number, its caption and link under the deck
+  const expectFront = (when, i) => {
+    const [name, , , file, caption] = shots[i];
+    const shown = front();
+    if (!shown) return errors.push(when + ': no window in front');
+    if (nameOf(shown) !== name) return errors.push(when + ': ' + nameOf(shown) + ' in front, not ' + name);
+    const num = String(i + 1).padStart(2, '0') + ' / ' + String(shots.length).padStart(2, '0');
+    if (!barOf(shown).textContent.includes(num)) errors.push(when + ': ' + name + ' reads ' + barOf(shown).textContent.trim() + ', not ' + num);
+    if (barOf(shown).getAttribute('aria-disabled') !== 'true') errors.push(when + ': the front title bar is not aria-disabled');
+    if (barOf(shown).disabled) errors.push(when + ': the front title bar is disabled');
+    const text = document.querySelector('.deck-caption').textContent.trim();
+    if (!text.startsWith(caption)) errors.push(when + ': caption reads "' + text.slice(0, 40) + '", not ' + name + '’s');
+    const href = document.querySelector('.deck-full').getAttribute('href');
+    if (!new RegExp('/' + file + '\\\\.[\\\\w-]+\\\\.png$').test(href)) errors.push(when + ': Full size goes to ' + href + ', not ' + file);
+  };
+  const chipsOf = i => [...document.querySelectorAll('.case-chip')].filter(c => c.textContent.trim() === String(i + 1).padStart(2, '0') + ' ' + shots[i][0]);
+`;
+// returns an error string unless the deck, front window first, its caption and link, and nothing else, fit inside
+// the viewport once it is stuck
+const deckStuckFits = `
+  scrollTo({ top: document.querySelector('.case-body').getBoundingClientRect().top + scrollY + 400, behavior: 'instant' });
+  await settle();
+  const stuckAt = parseFloat(getComputedStyle(deck).top);
+  if (Math.abs(deck.getBoundingClientRect().top - stuckAt) > 1) errors.push(innerHeight + 'px high: deck is not stuck, its top at ' + deck.getBoundingClientRect().top);
+  const parts = { 'front title bar': barOf(front()), 'front body': front().querySelector('.deck-body'), caption: document.querySelector('.deck-caption'), 'Full size link': document.querySelector('.deck-full') };
+  for (const [part, el] of Object.entries(parts)) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) errors.push(innerHeight + 'px high: ' + part + ' runs out of the viewport, ' + Math.round(r.top) + '-' + Math.round(r.bottom) + 'px');
+  }
+`;
+// at 1440x900, before a resize to 1440x650: the deck in data order with the first shot in front, no inline shot,
+// and the stuck deck fitting the window. kept for the check after the resize
+const deckOpens = slug => `(async () => {
+  await document.fonts.ready;
+  ${deckKit(slug)}
+  if (!deck?.checkVisibility()) return void (window.deckErrors = 'no deck shown');
+  const names = windows.map(nameOf);
+  if (names.join() !== shots.map(s => s[0]).join()) errors.push('windows read ' + names.join(', '));
+  await showStage();
+  expectFront('opened', 0);
+  const inline = [...document.querySelectorAll('.case-section figure')].filter(f => f.checkVisibility());
+  if (inline.length) errors.push(inline.length + ' inline shots shown beside the deck');
+  ${deckStuckFits}
+  window.deckErrors = errors.join('; ');
+})()`;
+const deckFitsShort = slug => `(async () => {
+  ${deckKit(slug)}
+  ${deckStuckFits}
+  return [window.deckErrors, ...errors].filter(Boolean).join('; ');
+})()`;
+// scrolls each paragraph past the reading line and expects the shot it brings forward, or none for one with no shot
+const deckScrolls = (slug, steps) => `(async () => {
+  await document.fonts.ready;
+  ${deckKit(slug)}
+  for (const [heading, i, shot] of ${JSON.stringify(steps)}) {
+    await toLine(paragraph(heading, i));
+    const when = '"' + heading + '" p' + (i + 1) + ' past the line';
+    expectFront(when, shot);
+    const want = chipsOf(shot).map(c => c.textContent.trim()).join(', ');
+    if (pressed() !== want) errors.push(when + ': chips pressed [' + pressed() + '], not [' + want + ']');
+  }
+  return errors.join('; ');
+})()`;
+// a click on a window behind brings it forward; then focus moves to Run's title bar for an Enter
+const deckClicks = `(async () => {
+  await document.fonts.ready;
+  ${deckKit('arc')}
+  await showStage();
+  clickBar(windows[2]);
+  await settle();
+  expectFront('Design title bar clicked', 2);
+  barOf(windows[3]).focus({ preventScroll: true });
+  window.deckErrors = errors.join('; ');
+})()`;
+// after Enter on Run's title bar: Run in front and focus still on its bar; then focus moves to the Brainstorm chip
+const deckBarEntered = `(async () => {
+  ${deckKit('arc')}
+  await settle();
+  expectFront('Enter on Run’s title bar', 3);
+  if (document.activeElement !== barOf(windows[3])) errors.push('focus left Run’s title bar after it raised its window, to ' + document.activeElement.tagName);
+  chipsOf(1)[0].focus({ preventScroll: true });
+  window.deckErrors = [window.deckErrors, ...errors].filter(Boolean).join('; ');
+})()`;
+// after Enter on the Brainstorm chip; then Tab is walked from the start of the case text, recording each stop
+const deckChipEntered = `(async () => {
+  ${deckKit('arc')}
+  await settle();
+  expectFront('Enter on the 02 Brainstorm chip', 1);
+  if (pressed() !== '02 Brainstorm') errors.push('chips pressed [' + pressed() + '] after Enter on 02 Brainstorm');
+  window.deckErrors = [window.deckErrors, ...errors].filter(Boolean).join('; ');
+  const start = document.querySelector('.case-body');
+  start.tabIndex = -1;
+  start.focus({ preventScroll: true });
+  window.tabbed = new Set();
+  document.addEventListener('focusin', e => window.tabbed.add(e.target));
+})()`;
+const deckTabbed = `(() => {
+  const missed = [...document.querySelectorAll('.case-chip, .deck-window button')].filter(el => !window.tabbed.has(el));
+  const errors = missed.map(el => (el.textContent.trim() || el.getAttribute('aria-label')) + ' is not reached by Tab');
+  return [window.deckErrors, ...errors].filter(Boolean).join('; ');
+})()`;
+// arc's seven chips (Hub has two) and six title bars, in the order Tab reaches them
+const DECK_TABS = 13;
+// under reduced motion a raise moves the window at once: no transition is declared or running
+const deckStill = `(async () => {
+  await document.fonts.ready;
+  ${deckKit('arc')}
+  await showStage();
+  const moving = windows.filter(w => getComputedStyle(w).transitionDuration.split(',').some(d => parseFloat(d) > 0));
+  if (moving.length) errors.push(moving.map(nameOf).join(', ') + ' transition under reduced motion');
+  clickBar(windows[2]);
+  // reading the style starts any transition the raise declares
+  getComputedStyle(windows[2]).translate;
+  const running = deck.getAnimations({ subtree: true }).length;
+  if (running) errors.push(running + ' animations run after a raise under reduced motion');
+  expectFront('Design title bar clicked, at once', 2);
+  return errors.join('; ');
+})()`;
+// returns an error string unless there is no deck or chip and each shot shows once, under its owning paragraph, as
+// a link to its full-size file wrapping its title bar and image, then its caption, and loads. the images are lazy and
+// a capture never scrolls to them, so they are forced to load first
+const inlineShots = slug => `(async () => {
+  const shots = ${JSON.stringify(CASE_SHOTS[slug])};
+  const errors = [];
+  if (document.querySelector('.deck')?.checkVisibility()) errors.push('the deck is shown');
+  const chips = [...document.querySelectorAll('.case-chip')].filter(c => c.checkVisibility());
+  if (chips.length) errors.push(chips.length + ' chips shown');
+  const figures = [...document.querySelectorAll('.case-section figure')].filter(f => f.checkVisibility());
+  const placed = figures.map(f => {
+    const section = f.closest('.case-section');
+    const before = [...section.querySelectorAll('.prose p')].filter(p => p.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const link = f.querySelector('a[href]');
+    const name = link?.firstElementChild?.firstElementChild?.textContent.trim();
+    return { f, link, name, at: section.querySelector('h2').textContent.trim() + ' p' + before.length };
+  });
+  const got = placed.map(p => p.name + ' under ' + p.at).join(', ');
+  const want = shots.map(([name, heading, i]) => name + ' under ' + heading + ' p' + (i + 1)).join(', ');
+  if (got !== want) errors.push('inline shots are [' + got + '], not [' + want + ']');
+  placed.forEach(({ f, link, name }, i) => {
+    const file = shots[i]?.[3];
+    if (!link || !new RegExp('/' + file + '\\\\.[\\\\w-]+\\\\.png$').test(link.getAttribute('href'))) errors.push(name + ' links to ' + link?.getAttribute('href') + ', not its full-size ' + file);
+    if (link?.getAttribute('aria-label') !== 'Open ' + name + ' full size') errors.push(name + ' link reads ' + link?.getAttribute('aria-label'));
+    if (!link?.querySelector('img')) errors.push(name + ' image is not inside its link');
+    if (!f.querySelector(':scope > figcaption')?.textContent.trim().startsWith(shots[i]?.[4])) errors.push(name + ' caption is missing');
+  });
+  await Promise.all(placed.map(async ({ link, name }) => {
+    const img = link?.querySelector('img');
+    if (!img) return;
+    img.loading = 'eager';
+    try { await img.decode(); } catch { errors.push(name + ' image does not load: ' + img.currentSrc); }
+  }));
+  return errors.join('; ');
+})()`;
+
 const SCENARIOS = [
   { name: 'desktop', viewport: desktop, waitMs: 7000, check: titleFits },
   // role words change every 5s; 6.2s lands inside the wipe of the second word
@@ -681,10 +900,89 @@ const SCENARIOS = [
     page: `projects/${slug}`,
     waitMs: 1000,
     eval: light ? toggleTheme : undefined,
-    check: allOf(readable('.case', caseText), noScene),
+    check: allOf(
+      readable('.case', slug === 'opal' ? caseText : `${caseText}, ${light ? shotText : deckText}`),
+      noScene,
+      ...(light && CASE_SHOTS[slug] ? [inlineShots(slug)] : []),
+    ),
     clip: '.case',
-    step: `${slug} case study at ${viewport.width}px, ${light ? 'light' : 'dark'}: fits the width, text at 4.5:1 or more, the finished visual with no scene`,
+    step: `${slug} case study at ${viewport.width}px, ${light ? 'light' : 'dark'}: fits the width, text at 4.5:1 or more, the finished visual with no scene${light && CASE_SHOTS[slug] ? ', each shot once under its paragraph and loaded' : ''}`,
   }))),
+  ...['arc', 'siem'].flatMap(slug => [
+    {
+      name: `case-${slug}-deck`,
+      viewport: desktop,
+      page: `projects/${slug}`,
+      waitMs: 500,
+      eval: deckOpens(slug),
+      resize: { ...desktop, height: 650 },
+      check: deckFitsShort(slug),
+      step: `${slug} case page at 1440x900: ${CASE_SHOTS[slug].length} windows in data order, ${CASE_SHOTS[slug][0][0]} in front with its number, caption and Full size link, no inline shot; the stuck deck inside the viewport at 1440x900 and 1440x650`,
+    },
+    {
+      name: `case-${slug}-phone-390`,
+      viewport: phone,
+      page: `projects/${slug}`,
+      waitMs: 1000,
+      check: allOf(inlineShots(slug), readable('.case', `${caseText}, ${shotText}`)),
+      clip: '.case',
+      step: `${slug} case page on a 390px phone: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption, loaded, nothing wider than the screen`,
+    },
+  ]),
+  {
+    name: 'case-arc-deck-scroll',
+    viewport: desktop,
+    page: 'projects/arc',
+    waitMs: 500,
+    check: deckScrolls('arc', [['Design before code', 1, 2], ['How a run works', 0, 2], ['Work bigger than one run', 0, 0]]),
+    step: 'arc case page scrolled: Design before code p2 past the line brings Design forward with only its chip pressed, How a run works p1 (no shot) leaves it, Work bigger than one run p1 brings Hub back',
+  },
+  {
+    name: 'case-siem-deck-scroll',
+    viewport: desktop,
+    page: 'projects/siem',
+    waitMs: 500,
+    check: deckScrolls('siem', [['What I worked on', 4, 2]]),
+    step: 'siem case page scrolled: What I worked on p5 past the line brings Attack graph forward with only its chip pressed',
+  },
+  {
+    name: 'case-arc-deck-click',
+    viewport: desktop,
+    page: 'projects/arc',
+    waitMs: 500,
+    eval: deckClicks,
+    input: [{ key: 'Enter' }, { eval: deckBarEntered }, { key: 'Enter' }, { eval: deckChipEntered }, ...Array(DECK_TABS).fill({ key: 'Tab' })],
+    check: deckTabbed,
+    step: 'arc case page: a click on a window behind and Enter on a title bar or a chip bring that shot forward, focus stays on the title bar, every chip and title bar is reached by Tab',
+  },
+  {
+    name: 'case-arc-deck-reduced-motion',
+    viewport: desktop,
+    page: 'projects/arc',
+    waitMs: 500,
+    reduced: true,
+    check: deckStill,
+    step: 'arc case page under reduced motion: the deck windows have no transition and a raise is immediate',
+  },
+  {
+    name: 'case-arc-no-js',
+    viewport: desktop,
+    page: 'projects/arc',
+    waitMs: 500,
+    noJs: true,
+    check: allOf(inlineShots('arc'), readable('.case', `${caseText}, ${shotText}`)),
+    clip: '.case',
+    step: 'arc case page at 1440px without js: no deck or chips, each shot once under its paragraph as a link to its full-size file with its caption, loaded',
+  },
+  {
+    name: 'case-arc-deck-light',
+    viewport: desktop,
+    page: 'projects/arc',
+    waitMs: 1000,
+    eval: toggleTheme,
+    check: readable('.case', `${caseText}, ${deckText}`),
+    step: 'arc case page at 1440px, light: the chips, a pressed one included, the deck caption and the Full size link at 4.5:1 or more',
+  },
   { name: 'header-phone-top', viewport: phone, waitMs: 1000, check: headerBar(false), step: 'top of the page on a 390px phone: header strip clear, the intro whole' },
   ...[
     ['header-phone-scrolled', '', false],
@@ -1138,6 +1436,22 @@ const clipOf = selector => `(() => {
   const r = document.querySelector('${selector}').getBoundingClientRect();
   return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height, scale: 1 };
 })()`;
+// the software renderer's largest texture: a capture taller than this in device pixels wraps back to its top
+const MAX_CAPTURE_PX = 8192;
+// base64 pngs stacked top to bottom into one, as base64 png. willReadFrequently keeps the canvas in memory rather
+// than in a texture with the same limit
+const joinStrips = strips => `(async () => {
+  const images = await Promise.all(${JSON.stringify(strips.map(strip => `data:image/png;base64,${strip}`))}.map(async src => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  }));
+  const canvas = Object.assign(document.createElement('canvas'), { width: images[0].width, height: images.reduce((sum, img) => sum + img.height, 0) });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  images.reduce((top, img) => (ctx.drawImage(img, 0, top), top + img.height), 0);
+  return canvas.toDataURL('image/png').split(',')[1];
+})()`;
 
 const only = process.env.SHOTS?.split(',');
 const skipped = process.env.SHOTS_SKIP?.split(',').filter(Boolean) ?? [];
@@ -1268,6 +1582,20 @@ async function run({ send, listeners }, s) {
       const timer = setTimeout(() => done(`${s.name}: did not load a page at ${path} within ${NAVIGATION_TIMEOUT_MS / 1000}s`), NAVIGATION_TIMEOUT_MS);
       listeners.push(onNavigation);
     });
+  // the page, or a clip of it in strips of at most MAX_CAPTURE_PX device pixels joined top to bottom, as base64 png
+  const captureClip = async clip => {
+    if (!clip) return (await send('Page.captureScreenshot', { format: 'png' }, sessionId)).data;
+    const stripHeight = Math.floor(MAX_CAPTURE_PX / (s.resize ?? s.viewport).deviceScaleFactor);
+    const strips = [];
+    for (let top = 0; top < clip.height; top += stripHeight) {
+      const strip = { ...clip, y: clip.y + top, height: Math.min(stripHeight, clip.height - top) };
+      strips.push((await send('Page.captureScreenshot', { format: 'png', clip: strip, captureBeyondViewport: true }, sessionId)).data);
+    }
+    if (strips.length === 1) return strips[0];
+    const { result, exceptionDetails } = await evaluate(joinStrips(strips));
+    if (exceptionDetails) throw new Error(`${s.name}: joining ${strips.length} capture strips threw ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    return result.value;
+  };
   const step = s.step ?? `open at ${s.viewport.width}px${s.reduced ? ', reduced motion' : ''}${s.eval ? ', theme toggled' : ''}${s.clip ? `, ${s.clip} captured` : ''}`;
   try {
     await send('Runtime.enable', {}, sessionId);
@@ -1278,6 +1606,8 @@ async function run({ send, listeners }, s) {
       features: [{ name: 'prefers-reduced-motion', value: s.reduced ? 'reduce' : 'no-preference' }],
     }, sessionId);
     if (s.init) await send('Page.addScriptToEvaluateOnNewDocument', { source: s.init }, sessionId);
+    // the page's own scripts never run, as for a visitor with js off; the checks still evaluate
+    if (s.noJs) await send('Emulation.setScriptExecutionDisabled', { value: true }, sessionId);
     await send('Page.navigate', { url: new URL(s.page ?? '', BASE_URL).href }, sessionId);
     await sleep(800);
     if (s.gpu) {
@@ -1296,6 +1626,17 @@ async function run({ send, listeners }, s) {
       if (exceptionDetails) errors.push(`${s.name}: eval threw ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
       const late = load && (await load);
       if (late) errors.push(late);
+    }
+    // real key presses, with page-side steps between them that return an error string or '': a synthetic
+    // KeyboardEvent neither moves focus nor presses a button
+    for (const { key, eval: expression } of s.input ?? []) {
+      if (expression) {
+        await expectNoError('input', expression);
+        continue;
+      }
+      const { text, ...down } = KEYS[key];
+      await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', text, ...down }, sessionId);
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...down }, sessionId);
     }
     // a real wheel through the input pipeline: a synthetic WheelEvent never scrolls anything natively.
     // `after` runs at once, to act while the scroll it starts is still under way
@@ -1317,7 +1658,7 @@ async function run({ send, listeners }, s) {
     if (s.check) await expectNoError('check', s.check);
     const clip = s.clip && (await evaluate(clipOf(s.clip))).result.value;
     const screenshot = clip ? { format: 'png', clip, captureBeyondViewport: true } : { format: 'png' };
-    const { data } = await send('Page.captureScreenshot', screenshot, sessionId);
+    const data = await captureClip(clip);
     const file = `${s.name}.png`;
     writeFileSync(join(OUT, file), Buffer.from(data, 'base64'));
     console.log(`wrote ${join(OUT, file)}`);
