@@ -64,7 +64,7 @@ export const projects: Project[] = [
   {
     slug: 'arc',
     title: 'Arc',
-    description: 'A desktop app for running many coding agents at once without losing track of them. An idea becomes a design in a brainstorm beside the agent, the design becomes a reviewed plan, and each task gets its own agent and git worktree. Nothing lands without review and checks, and when an agent needs a decision it asks me in one place, even on my phone.',
+    description: 'A desktop app for running many coding agents at once without losing track of them. Ideas become designs, designs become reviewed plans, and each task gets its own agent and git worktree. Nothing lands without review, and when an agent needs a decision it asks me in one place, even on my phone.',
     visual: {
       kind: 'console',
       product: 'arc',
@@ -89,67 +89,65 @@ export const projects: Project[] = [
       {
         heading: 'What it is',
         body: [
-          'A desktop app for supervising coding agents. It wraps the agent CLIs I already use (Claude Code and pi) rather than replacing them, and gives the work around them one window: a Hub for what is waiting on me, the agents themselves, code and diffs, past sessions, boards and token usage.',
-          'It began as a fork of Wave Terminal; I moved the desktop shell from Electron to Tauri.',
+          'A desktop app for supervising coding agents. It wraps Claude Code and pi rather than replacing them, and puts the work around them in one window: what is waiting on me, the agents, diffs, sessions and token usage.',
+          'A fork of Wave Terminal, moved from Electron to Tauri.',
         ],
       },
       {
         heading: 'Why I built it',
         body: [
-          'Running more agents did not mean less work. It meant a different kind: knowing which agent was waiting on a decision, which task was blocked on another, what actually landed and whether anyone checked it. That context lived in a dozen terminal tabs and transcripts.',
-          'Arc puts it next to the work. Questions and review requests surface in one place instead of disappearing into scrollback, and a run’s changes open in a diff view in the same window.',
+          'More agents did not mean less work, just a different kind: knowing which one was waiting on me, what was blocked, what landed and whether anyone checked it. That context was scattered across a dozen terminals. Arc puts it next to the work.',
         ],
       },
       {
         heading: 'Design before code',
         body: [
-          'When an agent brainstorms, Arc draws the brainstorm in place of its terminal: the question it is waiting on, one at a time with its own pick marked, and the design’s parts as they form, with mockups beside them. Every answer reaches the agent as one line of text, so the agent stays the only writer of the brainstorm and it survives a restart.',
-          'A run does not start on a guess. Each decision in the design is either mine or still the agent’s guess, waiting for That’s right or Edit. Once all of them are mine, a builder checks the design, and the approved spec becomes a plan the engine can run.',
+          'When an agent brainstorms, Arc draws it in place of the terminal: one question at a time with the agent’s pick marked, and the design taking shape beside it, mockups included.',
+          'A run does not start on a guess. Every decision in the design has to be mine before a builder checks it and the spec becomes a plan.',
         ],
       },
       {
         heading: 'How a run works',
         body: [
-          'The main design call is a hard line between code and model. A deterministic engine owns scheduling, worktrees, merges and command execution. Agents do implementation and judgment. Anything they cannot safely decide comes to me.',
-          'A run starts with a review of the plan itself: requirements, dependencies, file ownership, how each task will be verified. The engine then dispatches dependency-ready tasks into isolated git worktrees, reviews each change, merges the lanes into the run’s own branch and runs the checks before anything lands. The run shows as lanes and as a task graph, so what merged, what is working, what is asking and what failed read at a glance.',
+          'The core call is a hard line between code and model. A deterministic engine owns scheduling, worktrees, merges and commands; agents do implementation and judgment; anything they cannot safely decide comes to me.',
+          'The plan is reviewed first. Then each ready task gets its own agent and worktree, every change is reviewed, and the run’s checks pass before anything lands. Lanes and a task graph show what merged, what is working, what is asking and what failed.',
         ],
       },
       {
         heading: 'Reading an agent',
         body: [
-          'The terminal is a keystroke away, but by default Arc draws the agent’s transcript. Each turn folds into one line of what it read, changed and ran; a test run becomes a pass and fail card with the failing case; diffs and images render inline; and the charts and diagrams an agent writes are drawn.',
-          'Questions and permission requests arrive as forms in the transcript and are answered in place, without hunting for the terminal that asked.',
+          'Arc draws the agent’s transcript instead of terminal text: each turn folds to what it read, changed and ran, test runs become pass and fail cards, and diffs, charts and diagrams render inline.',
+          'Questions and permission requests arrive as forms in the transcript, answered in place.',
         ],
       },
       {
         heading: 'Reviewing what changed',
         body: [
-          'The Diff surface reads any agent’s, run’s or project’s changes, compares refs and marks files as reviewed. Comments left on lines go back to the agent that made the change as one prompt, and each comment follows its lines while the agent keeps working.',
+          'The Diff view marks files as reviewed, and line comments go back to the agent as one prompt, following their lines as the code moves.',
         ],
       },
       {
         heading: 'Work bigger than one run',
         body: [
-          'Multi-week work lives in an initiative, a list of chunks with dated notes that can start from a Jira ticket. Initiatives, notes and Arc’s settings live in a vault that syncs across my machines through git.',
+          'Multi-week work lives in an initiative: chunks with dated notes, optionally started from a Jira ticket. Initiatives and notes live in a vault that syncs across my machines through git.',
         ],
       },
       {
         heading: 'Many agents, one machine',
         body: [
-          'Parallel agents share one machine’s memory, and too many at once can run it out. A memory gate starts a new worker only when free memory covers what that project’s workers have needed before, the median of their recorded peaks.',
-          'Under pressure it pauses the youngest worker whose memory is spiking, never a reviewer, and resumes it before its prompt cache expires, so a pause does not cost the agent a full re-read.',
+          'A memory gate starts a new worker only when free memory covers what that project’s workers have needed before. Under pressure it pauses the youngest spiking worker, never a reviewer, and resumes it before its prompt cache expires.',
         ],
       },
       {
         heading: 'Away from the desk',
         body: [
-          'Questions and approvals reach an installed web app on my phone through a Cloudflare tunnel behind Cloudflare Access, and I can hand an agent to the phone and keep driving it there. Arc holds only the tunnel token, never a Cloudflare API key.',
+          'Questions and approvals reach my phone through a Cloudflare tunnel behind Access, and I can hand an agent over and keep driving it there.',
         ],
       },
       {
         heading: 'What I learned',
         body: [
-          'The useful question with agents is not what a model can do, but what it should never be asked to do. Once retries, merges and routing moved into plain code, runs became repeatable and failures became something I could read instead of something I had to reproduce.',
+          'The useful question is not what a model can do, but what it should never be asked to do. Once retries, merges and routing moved into plain code, runs became repeatable and failures became readable.',
         ],
       },
     ],
@@ -161,42 +159,42 @@ export const projects: Project[] = [
         at: { heading: 'What it is', paragraph: 0 },
         alsoAt: [{ heading: 'Work bigger than one run', paragraph: 0 }],
         alt: 'Arc’s Hub: a banner of five things waiting on me, two initiatives with progress bars, three live runs and a feed of what happened while I was away',
-        caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Every Arc shot here is the dev build on test fixtures.',
+        caption: 'The Hub: what is waiting on me, every initiative and run, and what happened while I was away. Every Arc shot is the dev build on test fixtures.',
       },
       {
         image: arcBrainstorm,
         name: 'Brainstorm',
         at: { heading: 'Design before code', paragraph: 0 },
         alt: 'Brainstorm mode beside an agent: question 4 of the design, when on-call should be paged, with four options and the agent’s pick marked',
-        caption: 'Brainstorm mode. Before any code, the agent asks one question at a time in a pane beside its terminal, each with its own pick marked.',
+        caption: 'Brainstorm mode: one question at a time, the agent’s pick marked.',
       },
       {
         image: arcDesign,
         name: 'Design',
         at: { heading: 'Design before code', paragraph: 1 },
         alt: 'Confirm the design: eight decisions, three still the agent’s guess with That’s right and Edit, beside the questions decided so far and where each answer went',
-        caption: 'Every decision in the design has to be mine before a run builds it. The agent’s guesses wait for That’s right or Edit, and each answer shows the decision it went into.',
+        caption: 'Confirming the design: the agent’s guesses wait for That’s right or Edit.',
       },
       {
         image: arcRun,
         name: 'Run',
         at: { heading: 'How a run works', paragraph: 1 },
         alt: 'An orchestrator run in lanes beside its lead agent: eight tasks, one merged, several working, one asking the lead, one failed, and final verification waiting',
-        caption: 'A run in lanes: each task gets its own agent and worktree. One has merged, one is asking for a call, one failed, and the final verification waits for all of them.',
+        caption: 'A run in lanes: one task merged, one asking, one failed, and the final verification waiting on all of them.',
       },
       {
         image: arcAgent,
         name: 'Transcript',
         at: { heading: 'Reading an agent', paragraph: 0 },
         alt: 'An agent’s transcript drawn as cards: a go test card with one failed test and its message, and a git diff card with the changed lines',
-        caption: 'An agent’s transcript, drawn as cards rather than terminal text: the failing test with its message, then the diff.',
+        caption: 'A failing test and the diff, drawn as cards.',
       },
       {
         image: arcAsk,
         name: 'Question',
         at: { heading: 'Reading an agent', paragraph: 1 },
         alt: 'An agent asking which cases the new tests should cover, as a form with checkboxes, under a Plan, Build, Land diagram it drew',
-        caption: 'A question from an agent arrives as a form in its transcript, answered in place, here under a diagram it drew.',
+        caption: 'A question answered in place, under a diagram the agent drew.',
       },
     ],
   },
@@ -229,31 +227,31 @@ export const projects: Project[] = [
       {
         heading: 'What it is',
         body: [
-          'A security information and event management platform for enterprise customers. It takes logs from sources such as Check Point, F5, CrowdStrike and VMware ESXi, maps them onto one schema and flags the activity worth an analyst’s time, at around a thousand events a second across tenants.',
+          'A SIEM for enterprise customers. It takes logs from sources such as Check Point, F5, CrowdStrike and VMware ESXi, maps them onto one schema and flags what deserves an analyst’s time, at around a thousand events a second.',
         ],
       },
       {
         heading: 'What I worked on',
         body: [
-          'The AI log parser: a model maps a new log source onto the platform’s schema, so onboarding a source no longer starts with a hand-written parser.',
-          'Anomaly detection: Isolation Forest, an autoencoder, Z-scores, first-seen and peer comparison score users, hosts and IPs against each tenant’s normal, and every score lists the detectors that built it.',
-          'The AI correlation engine: an AI review investigates the strongest anomalies and proposes a correlation rule, tested on seven days of logs before an analyst switches it on. It maps what it finds to MITRE ATT&CK and covers 25+ attack scenarios, from impossible travel and MFA fatigue to DCSync and Kerberoasting.',
-          'The cyber assistant: analysts ask in plain language, and it turns the question into a query, runs it and explains why an alert was raised. It also writes executive reports in several languages.',
-          'The attack story on the product site, “It called the break-in. 19 hours early.”, is these three together: anomaly detection notices the night probes, the AI review proposes the rule, the rule fires on the login, and the assistant explains the warning.',
-          'Full-stack work across the management panel, vendor log integrations and MITRE ATT&CK dashboards, plus a modernization effort I started that upgraded the web app without disrupting the live system.',
+          'The AI log parser: a model maps each new log source onto the schema, replacing hand-written parsers.',
+          'Anomaly detection: five detectors score users, hosts and IPs against each tenant’s normal, and every score lists the detectors behind it.',
+          'The AI correlation engine: an AI review investigates the strongest anomalies and proposes a rule, tested on seven days of logs before an analyst switches it on. It maps findings to MITRE ATT&CK across 25+ attack scenarios.',
+          'The cyber assistant: analysts ask in plain language, and it writes and runs the query and explains why an alert was raised.',
+          'The product site’s attack story, “It called the break-in. 19 hours early.”, is these working together: detection notices the probes, the review proposes the rule, the rule fires on the login, and the assistant explains it.',
+          'Plus full-stack work on the management panel, vendor integrations and MITRE dashboards, and a modernization I started that upgraded the web app without disrupting the live system.',
         ],
       },
       {
         heading: 'How it works',
         body: [
-          'The model is used where the input is unpredictable and kept out of the hot path. Mapping an unfamiliar log format is a judgment call, so the model does it once per source; parsing a thousand events a second is not, so that stays deterministic.',
+          'The model handles the unpredictable and stays out of the hot path: it maps an unfamiliar log format once per source, while parsing a thousand events a second stays deterministic.',
         ],
       },
       {
         heading: 'Outcome',
         body: [
-          'Onboarding a new log source went from about a week to minutes, and around a fifth of all log volume now goes through the AI parsing pipeline.',
-          'On two production tenants over 30 days, grouping detections cut the analyst triage queue by 95–97%.',
+          'Onboarding a log source went from about a week to minutes, and about a fifth of all log volume now runs through the AI parser.',
+          'On two production tenants over 30 days, grouping detections cut the triage queue by 95–97%.',
         ],
       },
     ],
@@ -263,21 +261,21 @@ export const projects: Project[] = [
         name: 'AI review',
         at: { heading: 'What I worked on', paragraph: 2 },
         alt: 'An AI investigation of a detection: real threat, 13 tool calls and 9 model calls, 10 claims with 2 marked unsupported, a 9-step route, the engine’s conclusion and the rule it proposes, which passed its checks',
-        caption: 'The AI review on a production detection. It made 13 tool calls, marked 2 of its 10 claims as unsupported by them, and proposed a rule that passed its checks. Customer names, addresses and hosts replaced.',
+        caption: 'The AI review on a production detection: 13 tool calls, 2 of 10 claims marked unsupported, and a proposed rule that passed its checks. Customer names, addresses and hosts replaced.',
       },
       {
         image: siemAssistant,
         name: 'Assistant',
         at: { heading: 'What I worked on', paragraph: 3 },
         alt: 'The assistant answering whether any connection from an address got through: none did, all were failed TCP connections from one country, and the events carry no blacklist field to judge by, followed by a table of the targeted addresses',
-        caption: 'The assistant on a live search. It answers from the events and says what they cannot tell it, here whether the address is blacklisted. Customer addresses replaced.',
+        caption: 'The assistant on a live search, saying what the events cannot tell it. Customer addresses replaced.',
       },
       {
         image: siemAttackGraph,
         name: 'Attack graph',
         at: { heading: 'What I worked on', paragraph: 4 },
         alt: 'An attack graph: 203.0.113.61 with 20 denied connections to vpn-gw-01 and one allowed login as j.doe',
-        caption: 'The correlation engine joins one source’s denied probes and its one successful login into a single story. Demo data from the public playground.',
+        caption: 'Denied probes and one successful login, joined into one story. Demo data from the public playground.',
       },
     ],
   },

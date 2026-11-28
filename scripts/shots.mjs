@@ -675,16 +675,16 @@ const sphereChanges = (shown, bare, share) => `(async () => {
 const CASE_SHOTS = {
   arc: [
     ['Hub', 'What it is', 0, 'arc-hub', 'The Hub:'],
-    ['Brainstorm', 'Design before code', 0, 'arc-brainstorm', 'Brainstorm mode.'],
-    ['Design', 'Design before code', 1, 'arc-design', 'Every decision in the design'],
+    ['Brainstorm', 'Design before code', 0, 'arc-brainstorm', 'Brainstorm mode:'],
+    ['Design', 'Design before code', 1, 'arc-design', 'Confirming the design:'],
     ['Run', 'How a run works', 1, 'arc-run', 'A run in lanes:'],
-    ['Transcript', 'Reading an agent', 0, 'arc-agent', 'An agent’s transcript'],
-    ['Question', 'Reading an agent', 1, 'arc-ask', 'A question from an agent'],
+    ['Transcript', 'Reading an agent', 0, 'arc-agent', 'A failing test and the diff'],
+    ['Question', 'Reading an agent', 1, 'arc-ask', 'A question answered in place'],
   ],
   siem: [
     ['AI review', 'What I worked on', 2, 'siem-investigation', 'The AI review on'],
     ['Assistant', 'What I worked on', 3, 'siem-assistant', 'The assistant on'],
-    ['Attack graph', 'What I worked on', 4, 'siem-attack-graph', 'The correlation engine'],
+    ['Attack graph', 'What I worked on', 4, 'siem-attack-graph', 'Denied probes and one'],
   ],
 };
 // the share of the viewport height a paragraph's top passes to bring its shot forward, as the board draws it
