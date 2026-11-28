@@ -1451,7 +1451,8 @@ html.arriving::after {
   view-transition-name: deck-stage;
 }
 
-/* deck.ts reorders the stack inside a view transition, so the deck cross-fades in place. only the deck takes part:
+/* a jump of several shots reorders the stack inside a view transition (deck.ts), so the deck cross-fades in place
+   rather than sending several windows across it at once. only the deck takes part:
    with the page captured too, a reorder set off by scrolling would cross-fade the text scrolling past it */
 :root {
   view-transition-name: none;
@@ -1479,7 +1480,27 @@ html.arriving::after {
   border-radius: 10px;
   box-shadow: 0 24px 48px oklch(0% 0 0 / 0.45);
   translate: calc(var(--k) * var(--stepX)) calc((var(--steps) - var(--k)) * var(--stepY));
-  filter: brightness(calc(1 - var(--k) * 0.12));
+  transition: translate var(--durationL) var(--bezierFastoutSlowin);
+
+  /* a window dims by its depth through a black layer's opacity, which the compositor animates; a brightness filter
+     repaints every window's screenshot on each frame of a shuffle */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: oklch(0% 0 0);
+    opacity: calc(var(--k) * 0.12);
+    pointer-events: none;
+    transition: opacity var(--durationL) var(--bezierFastoutSlowin);
+  }
+
+  .deck-fading & {
+    transition: none;
+
+    &::after {
+      transition: none;
+    }
+  }
 }
 
 .deck-bar {

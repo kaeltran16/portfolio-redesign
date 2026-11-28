@@ -5,6 +5,10 @@ import { reduceMotion } from './motion';
 
 // the share of the viewport height a paragraph's top passes to bring its shot forward
 const DECK_LINE = 0.45;
+// where a window going between the front and the back of the stack steps out to, from the front window's place: past
+// the stack's front corner, toward the text and down. it turns under or over the stack there, this far through
+const TUCK_OUT = { x: -48, y: 24 };
+const TUCK_TURN = 0.45;
 
 const deck = document.querySelector<HTMLElement>('[data-deck]');
 if (deck) startDeck(deck, document.querySelector<HTMLDialogElement>('[data-zoom]')!);
@@ -41,12 +45,54 @@ function startDeck(deck: HTMLElement, zoom: HTMLDialogElement) {
   // raised its window keeps their place, but pressing it does nothing
   const reorder = (shot: number) => windows.forEach((w, i) => w.style.setProperty('--k', String((i - shot + n) % n)));
 
-  // the stack cross-fades from its old order to its new one (the deck-stage view transition in global.css): windows
-  // sliding to their new places crossed over the stack, worst when a click or a long scroll jumped several shots
+  // one step is a shuffle: every window slides one place (css), and the one going between the front and the back
+  // steps out past the stack's front corner and goes under or over the stack there, so it never slides across the
+  // windows in its way. a jump of several steps would send several windows across at once, so the stack cross-fades
+  // to its new order instead (the deck-stage view transition in global.css)
+  let tuck: Animation | null = null;
+  const shuffle = (shot: number) => {
+    const forward = (shot - front + n) % n;
+    tuck?.cancel();
+    if (forward === 1) tuck = tuckAround(windows[front], 'to back');
+    else if (forward === n - 1) tuck = tuckAround(windows[shot], 'to front');
+    else return crossFade(() => reorder(shot));
+    reorder(shot);
+  };
+
+  const tuckAround = (win: HTMLElement, way: 'to back' | 'to front') => {
+    const style = getComputedStyle(deck);
+    const [stepX, stepY, steps] = [parseFloat(style.getPropertyValue('--stepX')), parseFloat(style.getPropertyValue('--stepY')), n - 1];
+    const at = { front: `0px ${steps * stepY}px`, back: `${steps * stepX}px 0px`, corner: `${TUCK_OUT.x}px ${steps * stepY + TUCK_OUT.y}px` };
+    const [over, under] = [n + 1, 0];
+    const frames: Keyframe[] =
+      way === 'to back'
+        ? [
+            { translate: at.front, zIndex: over },
+            { offset: TUCK_TURN, translate: at.corner, zIndex: over },
+            { offset: TUCK_TURN, zIndex: under },
+            { translate: at.back, zIndex: under },
+          ]
+        : [
+            { translate: at.back, zIndex: under },
+            { offset: 1 - TUCK_TURN, translate: at.corner, zIndex: under },
+            { offset: 1 - TUCK_TURN, zIndex: over },
+            { translate: at.front, zIndex: over },
+          ];
+    const duration = parseFloat(token('--durationL')) + parseFloat(token('--durationXS'));
+    return win.animate(frames.map(frame => ({ ...frame, easing })), duration);
+  };
+
+  // the windows' own transitions are off while the view transition fades the stack, or the new order would slide in
+  const crossFade = (update: () => void) => {
+    if (!document.startViewTransition) return update();
+    deck.classList.add('deck-fading');
+    document.startViewTransition(update).finished.finally(() => deck.classList.remove('deck-fading'));
+  };
+
   const bringForward = (shot: number) => {
+    if (reduceMotion) reorder(shot);
+    else shuffle(shot);
     front = shot;
-    if (reduceMotion || !document.startViewTransition) reorder(shot);
-    else document.startViewTransition(() => reorder(shot));
     bars.forEach((bar, i) => (i === shot ? bar.setAttribute('aria-disabled', 'true') : bar.removeAttribute('aria-disabled')));
     bodies.forEach((body, i) => (i === shot ? body.removeAttribute('tabindex') : (body.tabIndex = -1)));
     chips.forEach(chip => chip.setAttribute('aria-pressed', String(Number(chip.dataset.chip) === shot)));
