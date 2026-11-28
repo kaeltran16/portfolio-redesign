@@ -1448,6 +1448,23 @@ html.arriving::after {
 .deck-stage {
   position: relative;
   height: calc(var(--fit) + var(--bar) + 2px + var(--steps) * var(--stepY));
+  view-transition-name: deck-stage;
+}
+
+/* deck.ts reorders the stack inside a view transition, so the deck cross-fades in place. only the deck takes part:
+   with the page captured too, a reorder set off by scrolling would cross-fade the text scrolling past it */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(deck-stage),
+::view-transition-new(deck-stage) {
+  animation-duration: var(--durationL);
+  animation-timing-function: var(--bezierFastoutSlowin);
 }
 
 .deck-window {
@@ -1463,9 +1480,6 @@ html.arriving::after {
   box-shadow: 0 24px 48px oklch(0% 0 0 / 0.45);
   translate: calc(var(--k) * var(--stepX)) calc((var(--steps) - var(--k)) * var(--stepY));
   filter: brightness(calc(1 - var(--k) * 0.12));
-  transition:
-    translate var(--durationM) var(--bezierFastoutSlowin),
-    filter var(--durationM) var(--bezierFastoutSlowin);
 }
 
 .deck-bar {
@@ -1488,9 +1502,25 @@ html.arriving::after {
   }
 }
 
-/* fitted inside the body, top-aligned, never past its natural css width (set on the image by the page) */
+/* fitted inside the body, top-aligned, never past its natural css width (set on the image by the page). the front
+   window's body zooms its shot; a window behind is out of the tab order and comes forward when clicked */
 .deck-body {
+  display: block;
+  width: 100%;
   height: var(--fit);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+
+  &[tabindex='-1'] {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline-color: var(--white);
+    outline-offset: -4px;
+  }
 
   img {
     display: block;
@@ -1517,11 +1547,71 @@ html.arriving::after {
   color: var(--textLight);
 }
 
-.deck-full {
-  flex: none;
-  font-family: var(--monoFontStack);
-  font-size: calc((14 / 16) * 1rem);
-  color: var(--textBody);
+/* a zoomed shot over a scrim, as large as the window allows and never past its natural css size (set by the
+   script); deck.ts grows it from its place in the deck */
+.zoom {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-out;
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+.zoom-scrim {
+  position: fixed;
+  inset: 0;
+  background: oklch(0% 0 0 / 0.85);
+}
+
+.zoom-frame {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--spaceXL);
+}
+
+.zoom-img {
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 24px 48px oklch(0% 0 0 / 0.45);
+  transform-origin: top left;
+}
+
+.zoom-close {
+  position: fixed;
+  top: var(--spaceL);
+  right: var(--spaceL);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: oklch(23% 0 0);
+  color: var(--white);
+  cursor: pointer;
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+/* the page under the zoom stays put: no scrolling, and its scrollbar's room kept so nothing shifts sideways */
+html:has(.zoom[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
 /* the board's 440px text column and 56px gap, with the deck stuck in the other column for the whole run of text */

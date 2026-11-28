@@ -115,10 +115,11 @@ const tallest = `max(${shots
 
       {
         shots.length > 0 && (
+          <>
           <div class="deck" data-deck style={`--steps: ${shots.length - 1}; --tallest: ${tallest}`}>
             <div class="deck-stage">
               {shots.map(({ image, name: shotName, alt, caption }, i) => (
-                <div class="deck-window" data-caption={caption} data-full={image.src} style={`--k: ${i}`}>
+                <div class="deck-window" data-caption={caption} data-full={image.src} data-width={cssWidth(image.width)} style={`--k: ${i}`}>
                   <button
                     class="deck-bar"
                     type="button"
@@ -128,7 +129,8 @@ const tallest = `max(${shots
                     <span>{shotName}</span>
                     <span class="shot-bar-note">{pad(i + 1)} / {pad(shots.length)}</span>
                   </button>
-                  <div class="deck-body">
+                  {/* the front window's body zooms its shot; a window behind comes forward instead, from its bar */}
+                  <button class="deck-body" type="button" aria-label={`Zoom ${shotName}`} tabindex={i === 0 ? undefined : -1}>
                     <Image
                       src={image}
                       alt={alt}
@@ -136,15 +138,24 @@ const tallest = `max(${shots
                       sizes="700px"
                       style={`width: min(100%, ${cssWidth(image.width)}px)`}
                     />
-                  </div>
+                  </button>
                 </div>
               ))}
             </div>
             <div class="deck-foot">
               <p class="deck-caption" aria-live="polite">{shots[0].caption}</p>
-              <a class="deck-full inline-link" href={shots[0].image.src} target="_blank" rel="noopener">Full size</a>
             </div>
           </div>
+          <dialog class="zoom" data-zoom aria-label="Screenshot">
+            <div class="zoom-scrim" />
+            <div class="zoom-frame">
+              <img class="zoom-img" alt="" />
+            </div>
+            <button class="zoom-close" type="button" aria-label="Close">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+            </button>
+          </dialog>
+          </>
         )
       }
     </div>
