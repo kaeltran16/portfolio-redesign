@@ -26,6 +26,8 @@ const CHROME = [
 ].find(p => p && existsSync(p));
 
 const desktop = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
+// wider than the content column and both insets, so a section block that leaves the column shows
+const desktopWide = { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false };
 // the keys a scenario's `input` presses, as Input.dispatchKeyEvent takes them
 const KEYS = {
   Enter: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
@@ -83,6 +85,25 @@ const readable = (selector, text) => `(() => {
 
 // returns an error string when the project visuals differ in size, anything spills out, or a phone screenshot
 // fails to load. the screenshots are lazy and the clip never scrolls to them, so they are forced to load first
+// returns an error string unless every block of every section starts on its section's column edge, and no column is
+// wider than --columnWidth
+const columnHeld = `(() => {
+  const width = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--columnWidth'));
+  const errors = [];
+  for (const section of document.querySelectorAll('.projects, .experience, .about, .work, .contact, .case')) {
+    const box = section.getBoundingClientRect();
+    const style = getComputedStyle(section);
+    const [left, right] = [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+    const name = el => el.id || String(el.className).split(' ')[0] || el.tagName.toLowerCase();
+    if (right - left > width + 0.5) errors.push(name(section) + ' column is ' + Math.round(right - left) + 'px wide, past ' + width);
+    for (const block of section.children) {
+      if (getComputedStyle(block).position === 'absolute' || !block.checkVisibility()) continue;
+      const at = block.getBoundingClientRect().left;
+      if (Math.abs(at - left) > 0.5) errors.push(name(section) + ' > ' + name(block) + ' starts at ' + Math.round(at) + 'px, not the column edge at ' + Math.round(left));
+    }
+  }
+  return errors.join('; ');
+})()`;
 const projectsFit = `(async () => {
   for (const img of document.querySelectorAll('#projects .phone img')) {
     img.loading = 'eager';
@@ -891,6 +912,8 @@ const SCENARIOS = [
   { name: 'projects-phone-390', viewport: phone, waitMs: 1500, clip: '#projects', check: projectsFit },
   { name: 'projects-phone-light', viewport: phone, waitMs: 1500, eval: toggleTheme, clip: '#projects', check: projectsFit },
   { name: 'project-links', viewport: desktop, waitMs: 500, check: projectLinksLoad, step: 'every View project link loads' },
+  { name: 'column-home', viewport: desktopWide, waitMs: 1500, check: columnHeld, step: 'Home at 1920px: every section block starts on the content column edge, the column no wider than --columnWidth' },
+  { name: 'column-case', viewport: desktopWide, page: 'projects/arc', waitMs: 1000, check: columnHeld, step: 'arc case page at 1920px: every block starts on the content column edge, the column no wider than --columnWidth' },
   ...['arc', 'siem', 'opal'].flatMap(slug => [
     [`case-${slug}`, desktop, false],
     [`case-${slug}-phone-390-light`, phone, true],

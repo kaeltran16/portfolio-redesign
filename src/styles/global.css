@@ -24,10 +24,14 @@
   /* used where hamish uses his cyan: wipe bar, hovers, mark cursor, the dark theme's button */
   --accent: #4d9fff;
   --introMaxWidth: 920px;
-  --projectsMaxWidth: 1200px;
+  --columnWidth: 1200px;
   --fontSizeH3: calc((48 / 16) * 1rem);
   /* page content clears the rail */
   --contentInline: calc(var(--spaceOuter) + var(--railWidth) + var(--spaceL));
+  /* a section's inline padding holds its content in one centred column: the inset, or half the spare width once the
+     window is wider than the column and both insets. padding rather than the children's margins, so a child's own
+     margin reset cannot pull it out, and one that caps its own measure stays on the column's left edge */
+  --columnInline: max(var(--contentInline), (100% - var(--columnWidth)) / 2);
   /* the theme toggle and menu button; they sit 6px out from the outer space so their icons line up with kt_ */
   --headerButton: 56px;
   --headerBottom: calc(var(--spaceOuter) - 6px + var(--headerButton));
@@ -827,7 +831,7 @@ html.arriving::after {
 /* --- projects --------------------------------------------------------------------------------- */
 
 .projects {
-  padding: var(--space3XL) var(--contentInline);
+  padding: var(--space3XL) var(--columnInline);
 }
 
 .project {
@@ -838,8 +842,6 @@ html.arriving::after {
   align-items: center;
   /* row height from the design canvas */
   min-height: 760px;
-  max-width: var(--projectsMaxWidth);
-  margin: 0 auto;
 
   &:nth-of-type(even) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -942,13 +944,7 @@ html.arriving::after {
   display: flex;
   flex-direction: column;
   gap: var(--space3XL);
-  padding: var(--space3XL) var(--contentInline);
-
-  > * {
-    width: 100%;
-    max-width: 1200px;
-    margin-inline: auto;
-  }
+  padding: var(--space3XL) var(--columnInline);
 }
 
 .section-title {
