@@ -129,7 +129,7 @@ const projectLinksLoad = `Promise.all([...document.querySelectorAll('#projects .
   .then(failed => failed.filter(Boolean).join(', '))`;
 const caseText = 'h1, .project-description, .case-facts dt, .case-facts dd, .case-section h2, .prose p, .case-back, .case-next-label, .case-next-title';
 // the deck's own text, shown only on a wide page with js; a pressed chip is named so a page without one fails
-const deckText = '.case-chip, .case-chip[aria-pressed="true"], .deck-caption, .deck-full';
+const deckText = '.case-chip, .case-chip[aria-pressed="true"], .deck-caption';
 // the inline shots' captions, shown on a phone or without js
 const shotText = '.case-section figcaption';
 const pulsesStill = `[...document.querySelectorAll('.db-live i, .arc-pulse')].some(el => getComputedStyle(el).animationName !== 'none') ? 'a console pulse animates under reduced motion' : ''`;
@@ -746,7 +746,7 @@ const deckKit = slug => `
     if (!barOf(w).contains(hit)) errors.push(nameOf(w) + ' title bar is covered where it shows');
     hit.click();
   };
-  // expects shot i in front: its window at the front reading its number, its caption and link under the deck
+  // expects shot i in front: its window at the front reading its number, its caption under the deck, its zoom on its file
   const expectFront = (when, i) => {
     const [name, , , file, caption] = shots[i];
     const shown = front();
@@ -758,19 +758,19 @@ const deckKit = slug => `
     if (barOf(shown).disabled) errors.push(when + ': the front title bar is disabled');
     const text = document.querySelector('.deck-caption').textContent.trim();
     if (!text.startsWith(caption)) errors.push(when + ': caption reads "' + text.slice(0, 40) + '", not ' + name + '’s');
-    const href = document.querySelector('.deck-full').getAttribute('href');
-    if (!new RegExp('/' + file + '\\\\.[\\\\w-]+\\\\.png$').test(href)) errors.push(when + ': Full size goes to ' + href + ', not ' + file);
+    const full = shown.dataset.full;
+    if (!new RegExp('/' + file + '\\\\.[\\\\w-]+\\\\.png$').test(full)) errors.push(when + ': zoom opens ' + full + ', not ' + file);
   };
   const chipsOf = i => [...document.querySelectorAll('.case-chip')].filter(c => c.textContent.trim() === String(i + 1).padStart(2, '0') + ' ' + shots[i][0]);
 `;
-// returns an error string unless the deck, front window first, its caption and link, and nothing else, fit inside
+// returns an error string unless the deck, front window first, and its caption, and nothing else, fit inside
 // the viewport once it is stuck
 const deckStuckFits = `
   scrollTo({ top: document.querySelector('.case-body').getBoundingClientRect().top + scrollY + 400, behavior: 'instant' });
   await settle();
   const stuckAt = parseFloat(getComputedStyle(deck).top);
   if (Math.abs(deck.getBoundingClientRect().top - stuckAt) > 1) errors.push(innerHeight + 'px high: deck is not stuck, its top at ' + deck.getBoundingClientRect().top);
-  const parts = { 'front title bar': barOf(front()), 'front body': front().querySelector('.deck-body'), caption: document.querySelector('.deck-caption'), 'Full size link': document.querySelector('.deck-full') };
+  const parts = { 'front title bar': barOf(front()), 'front body': front().querySelector('.deck-body'), caption: document.querySelector('.deck-caption') };
   for (const [part, el] of Object.entries(parts)) {
     const r = el.getBoundingClientRect();
     if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) errors.push(innerHeight + 'px high: ' + part + ' runs out of the viewport, ' + Math.round(r.top) + '-' + Math.round(r.bottom) + 'px');
@@ -842,13 +842,17 @@ const deckChipEntered = `(async () => {
   window.tabbed = new Set();
   document.addEventListener('focusin', e => window.tabbed.add(e.target));
 })()`;
+// tabbing scrolls the page, which can change the front window mid-walk, so only the count of zooms reached is fixed:
+// one, the front window's, as a window behind takes no Tab stop
 const deckTabbed = `(() => {
-  const missed = [...document.querySelectorAll('.case-chip, .deck-window button')].filter(el => !window.tabbed.has(el));
-  const errors = missed.map(el => (el.textContent.trim() || el.getAttribute('aria-label')) + ' is not reached by Tab');
+  const missed = [...document.querySelectorAll('.case-chip, .deck-bar')].filter(el => !window.tabbed.has(el));
+  const errors = missed.map(el => el.textContent.trim() + ' is not reached by Tab');
+  const zooms = [...document.querySelectorAll('.deck-body')].filter(el => window.tabbed.has(el)).map(el => el.getAttribute('aria-label'));
+  if (zooms.length !== 1) errors.push('Tab reached ' + zooms.length + ' zooms [' + zooms.join(', ') + '], not the front one alone');
   return [window.deckErrors, ...errors].filter(Boolean).join('; ');
 })()`;
-// arc's seven chips (Hub has two) and six title bars, in the order Tab reaches them
-const DECK_TABS = 13;
+// arc's seven chips (Hub has two), six title bars and the front window's zoom, in the order Tab reaches them
+const DECK_TABS = 14;
 // under reduced motion a raise moves the window at once: no transition is declared or running
 const deckStill = `(async () => {
   await document.fonts.ready;
@@ -940,7 +944,7 @@ const SCENARIOS = [
       eval: deckOpens(slug),
       resize: { ...desktop, height: 650 },
       check: deckFitsShort(slug),
-      step: `${slug} case page at 1440x900: ${CASE_SHOTS[slug].length} windows in data order, ${CASE_SHOTS[slug][0][0]} in front with its number, caption and Full size link, no inline shot; the stuck deck inside the viewport at 1440x900 and 1440x650`,
+      step: `${slug} case page at 1440x900: ${CASE_SHOTS[slug].length} windows in data order, ${CASE_SHOTS[slug][0][0]} in front with its number, caption and zoom on its file, no inline shot; the stuck deck inside the viewport at 1440x900 and 1440x650`,
     },
     {
       name: `case-${slug}-phone-390`,
@@ -976,7 +980,7 @@ const SCENARIOS = [
     eval: deckClicks,
     input: [{ key: 'Enter' }, { eval: deckBarEntered }, { key: 'Enter' }, { eval: deckChipEntered }, ...Array(DECK_TABS).fill({ key: 'Tab' })],
     check: deckTabbed,
-    step: 'arc case page: a click on a window behind and Enter on a title bar or a chip bring that shot forward, focus stays on the title bar, every chip and title bar is reached by Tab',
+    step: 'arc case page: a click on a window behind and Enter on a title bar or a chip bring that shot forward, focus stays on the title bar, every chip and title bar and the front zoom alone are reached by Tab',
   },
   {
     name: 'case-arc-deck-reduced-motion',
@@ -1004,7 +1008,7 @@ const SCENARIOS = [
     waitMs: 1000,
     eval: toggleTheme,
     check: readable('.case', `${caseText}, ${deckText}`),
-    step: 'arc case page at 1440px, light: the chips, a pressed one included, the deck caption and the Full size link at 4.5:1 or more',
+    step: 'arc case page at 1440px, light: the chips, a pressed one included, and the deck caption at 4.5:1 or more',
   },
   { name: 'header-phone-top', viewport: phone, waitMs: 1000, check: headerBar(false), step: 'top of the page on a 390px phone: header strip clear, the intro whole' },
   ...[

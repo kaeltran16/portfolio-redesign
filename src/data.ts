@@ -237,7 +237,7 @@ export const projects: Project[] = [
           'Anomaly detection: five detectors score users, hosts and IPs against each tenant’s normal, and every score lists the detectors behind it.',
           'The AI correlation engine: an AI review investigates the strongest anomalies and proposes a rule, tested on seven days of logs before an analyst switches it on. It maps findings to MITRE ATT&CK across 25+ attack scenarios.',
           'The cyber assistant: analysts ask in plain language, and it writes and runs the query and explains why an alert was raised.',
-          'The product site’s attack story, “It called the break-in. 19 hours early.”, is these working together: detection notices the probes, the review proposes the rule, the rule fires on the login, and the assistant explains it.',
+          'The product site’s attack story, “It called the break-in. 19 hours early.”, shows these working together: detection notices the probes, the review proposes the rule, the rule fires on the login, and the assistant explains it.',
           'Plus full-stack work on the management panel, vendor integrations and MITRE dashboards, and a modernization I started that upgraded the web app without disrupting the live system.',
         ],
       },
