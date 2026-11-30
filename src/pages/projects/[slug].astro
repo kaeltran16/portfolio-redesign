@@ -75,7 +75,7 @@ const tallest = `max(${shots
                         class="case-chip"
                         type="button"
                         data-chip={cell.shot}
-                        aria-pressed={String(cell.shot === 0)}
+                        aria-pressed={cell.shot === 0 ? 'true' : 'false'}
                         aria-label={`Show screenshot ${cell.shot + 1}: ${shotName}`}
                       >
                         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M4 4h16v12H4zm2 2v8h12V6zM8 18h8v2H8z" /></svg>
