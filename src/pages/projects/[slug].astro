@@ -2,7 +2,7 @@
 import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import ProjectVisual from '../../components/ProjectVisual.astro';
-import { name, projects } from '../../data';
+import { metaDescription, name, projects } from '../../data';
 import { placeShots } from '../../lib/shots';
 
 export function getStaticPaths() {
@@ -27,7 +27,7 @@ const tallest = `max(${shots
   .join(', ')})`;
 ---
 
-<Base title={`${title} | ${name}`} description={description}>
+<Base title={`${title} | ${name}`} description={metaDescription(description)}>
   <main class="case" id="content">
     <nav aria-label="Breadcrumb">
       <a class="case-back" href="/#projects">

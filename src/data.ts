@@ -60,6 +60,11 @@ type Project = {
   shots?: { image: ImageMetadata; name: string; alt: string; caption: string; at: ShotPlace; alsoAt?: ShotPlace[] }[];
 };
 
+// search results cut a description at about this many characters, so a case page's meta tag keeps the first
+// sentence of the description the page shows in full
+export const SEARCH_SNIPPET_CHARS = 160;
+export const metaDescription = (description: string) => description.match(/^.*?\.(?=\s|$)/)?.[0] ?? description;
+
 export const projects: Project[] = [
   {
     slug: 'arc',
@@ -251,7 +256,7 @@ export const projects: Project[] = [
         heading: 'Outcome',
         body: [
           'Onboarding a log source went from about a week to minutes, and about a fifth of all log volume now runs through the AI parser.',
-          'On two production tenants over 30 days, grouping detections cut the triage queue by 95–97%.',
+          'On two production tenants over 30 days, grouping detections cut the triage queue by 95–\u206097%.',
         ],
       },
     ],

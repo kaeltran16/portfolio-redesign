@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projects, type Visual } from './data';
+import { metaDescription, projects, SEARCH_SNIPPET_CHARS, type Visual } from './data';
 import { placeShots } from './lib/shots';
 
 const consoleOf = <P extends 'siem' | 'arc'>(product: P) => {
@@ -82,6 +82,18 @@ describe('case shots', () => {
     'puts every %s shot on a paragraph that exists, at most one shot per paragraph',
     (_, { sections, shots }) => {
       expect(() => placeShots(sections, shots ?? [])).not.toThrow();
+    },
+  );
+});
+
+describe('case page meta description', () => {
+  it.each(projects.map(p => [p.slug, p] as const))(
+    'gives %s whole sentences from the start of its description, short enough for search results',
+    (_, { description }) => {
+      const meta = metaDescription(description);
+      expect(description.startsWith(meta)).toBe(true);
+      expect(meta).toMatch(/\.$/);
+      expect(meta.length).toBeLessThanOrEqual(SEARCH_SNIPPET_CHARS);
     },
   );
 });
