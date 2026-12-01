@@ -6,6 +6,6 @@ export default defineConfig({
     name: 'portfolio',
     compatibilityDate: '2026-11-26',
     assets: { notFoundHandling: '404-page', htmlHandling: 'drop-trailing-slash' },
-    domains: ['kael.download'],
+    domains: ['portfolio.kael.download'],
   },
 });

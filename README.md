@@ -7,7 +7,7 @@ npm install
 npm run dev     # http://localhost:4321
 npm test        # unit tests for the name decode
 npm run shots   # screenshots of the running dev server (desktop, phone, light, reduced motion, projects)
-npm run deploy  # build and deploy to https://kael.download, a Cloudflare Worker (sign in once with `npx cf auth login`)
+npm run deploy  # build and deploy to https://portfolio.kael.download, a Cloudflare Worker (sign in once with `npx cf auth login`)
 ```
 
 - The dark/light toggle sits top right. Under `prefers-reduced-motion` every effect stops and the content shows in its final state.
