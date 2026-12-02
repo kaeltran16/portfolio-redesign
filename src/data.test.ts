@@ -71,11 +71,15 @@ describe('case shots', () => {
 
   it('places siem’s shots beside the paragraphs they show, in text order', () => {
     expect(placesOf('siem')).toEqual([
+      { name: 'Statistics', at: { heading: 'What it is', paragraph: 0 }, alsoAt: undefined },
+      { name: 'Anomaly', at: { heading: 'What I worked on', paragraph: 1 }, alsoAt: undefined },
       { name: 'AI review', at: { heading: 'What I worked on', paragraph: 2 }, alsoAt: undefined },
       { name: 'Assistant', at: { heading: 'What I worked on', paragraph: 3 }, alsoAt: undefined },
       { name: 'Attack graph', at: { heading: 'What I worked on', paragraph: 4 }, alsoAt: undefined },
+      { name: 'MITRE', at: { heading: 'What I worked on', paragraph: 5 }, alsoAt: undefined },
+      { name: 'Topology', at: { heading: 'How it works', paragraph: 0 }, alsoAt: undefined },
     ]);
-    expect(String(projectOf('siem').shots?.[0].image)).toMatch(/siem-investigation\.png/);
+    expect(String(projectOf('siem').shots?.[0].image)).toMatch(/siem-statistics\.png/);
   });
 
   it.each(projects.filter(p => p.shots).map(p => [p.slug, p] as const))(

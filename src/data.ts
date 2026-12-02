@@ -10,9 +10,13 @@ import opalPal from './assets/opal-pal.png';
 import opalToday from './assets/opal-today.png';
 import opalWorkout from './assets/opal-workout.png';
 import opalYou from './assets/opal-you.png';
+import siemAnomaly from './assets/siem-anomaly.png';
 import siemAssistant from './assets/siem-assistant.png';
 import siemAttackGraph from './assets/siem-attack-graph.png';
 import siemInvestigation from './assets/siem-investigation.png';
+import siemMitre from './assets/siem-mitre.png';
+import siemStatistics from './assets/siem-statistics.png';
+import siemTopology from './assets/siem-topology.png';
 
 export const name = 'Khang Tran';
 export const role = 'Full-stack';
@@ -262,18 +266,32 @@ export const projects: Project[] = [
     ],
     shots: [
       {
+        image: siemStatistics,
+        name: 'Statistics',
+        at: { heading: 'What it is', paragraph: 0 },
+        alt: 'The statistics dashboard: alert totals, alerts by severity and by type, and the log volume per source, led by Hillstone, Fortinet and Palo Alto firewalls, then Active Directory, Check Point, VMware ESXi, Cisco FirePower and Symantec',
+        caption: 'One day across every tenant: alerts by severity and type, and the log volume from each source. Log volumes scaled.',
+      },
+      {
+        image: siemAnomaly,
+        name: 'Anomaly',
+        at: { heading: 'What I worked on', paragraph: 1 },
+        alt: 'An anomaly on 203.0.113.61 with a risk score of 72 out of 100, and the score’s composition: Z-score 58, isolation forest 62, behavioral 74, autoencoder 91, ratio 66, field severity 80',
+        caption: 'A risk score and the detectors behind it. Demo data from the public playground.',
+      },
+      {
         image: siemInvestigation,
         name: 'AI review',
         at: { heading: 'What I worked on', paragraph: 2 },
         alt: 'An AI investigation of a detection: real threat, 13 tool calls and 9 model calls, 10 claims with 2 marked unsupported, a 9-step route, the engine’s conclusion and the rule it proposes, which passed its checks',
-        caption: 'The AI review on a production detection: 13 tool calls, 2 of 10 claims marked unsupported, and a proposed rule that passed its checks. Customer names, addresses and hosts replaced.',
+        caption: 'The AI review on a production detection: 13 tool calls, 2 of 10 claims marked unsupported, and a proposed rule that passed its checks. Customer details, dates and the rule’s field names replaced.',
       },
       {
         image: siemAssistant,
         name: 'Assistant',
         at: { heading: 'What I worked on', paragraph: 3 },
-        alt: 'The assistant answering whether any connection from an address got through: none did, all were failed TCP connections from one country, and the events carry no blacklist field to judge by, followed by a table of the targeted addresses',
-        caption: 'The assistant on a live search, saying what the events cannot tell it. Customer addresses replaced.',
+        alt: 'The assistant answering whether any connection from an address got through: almost all of them were logged as failed, it names the addresses and ports they targeted, and says the events carry no blacklist status, so that needs a threat-intel lookup, followed by tables of the targeted addresses and ports',
+        caption: 'The assistant on a live search, saying what the events cannot tell it. Customer addresses and counts replaced.',
       },
       {
         image: siemAttackGraph,
@@ -281,6 +299,20 @@ export const projects: Project[] = [
         at: { heading: 'What I worked on', paragraph: 4 },
         alt: 'An attack graph: 203.0.113.61 with 20 denied connections to vpn-gw-01 and one allowed login as j.doe',
         caption: 'Denied probes and one successful login, joined into one story. Demo data from the public playground.',
+      },
+      {
+        image: siemMitre,
+        name: 'MITRE',
+        at: { heading: 'What I worked on', paragraph: 5 },
+        alt: 'The MITRE ATT&CK dashboard: 11 of 15 tactics and 15 of 256 techniques hit in a week, led by Network Service Discovery, with each tactic’s column of techniques and the ones detected highlighted',
+        caption: 'A week of detections mapped onto MITRE ATT&CK, tactic by tactic. Counts scaled.',
+      },
+      {
+        image: siemTopology,
+        name: 'Topology',
+        at: { heading: 'How it works', paragraph: 0 },
+        alt: 'The fleet topology: collectors receive, parse and forward logs to Kafka on their own hosts, the correlation engine, stores and ticketing on core hosts, and the AI services, Cyber AI and the anomaly detector, on separate ML hosts',
+        caption: 'The live fleet: logs are parsed on the collectors, while the AI services run on their own hosts, off the hot path. Host names replaced.',
       },
     ],
   },

@@ -703,9 +703,13 @@ const CASE_SHOTS = {
     ['Question', 'Reading an agent', 1, 'arc-ask', 'A question answered in place'],
   ],
   siem: [
+    ['Statistics', 'What it is', 0, 'siem-statistics', 'One day across every tenant'],
+    ['Anomaly', 'What I worked on', 1, 'siem-anomaly', 'A risk score and'],
     ['AI review', 'What I worked on', 2, 'siem-investigation', 'The AI review on'],
     ['Assistant', 'What I worked on', 3, 'siem-assistant', 'The assistant on'],
     ['Attack graph', 'What I worked on', 4, 'siem-attack-graph', 'Denied probes and one'],
+    ['MITRE', 'What I worked on', 5, 'siem-mitre', 'A week of detections'],
+    ['Topology', 'How it works', 0, 'siem-topology', 'The live fleet:'],
   ],
 };
 // the share of the viewport height a paragraph's top passes to bring its shot forward, as the board draws it
@@ -969,7 +973,7 @@ const SCENARIOS = [
     viewport: desktop,
     page: 'projects/siem',
     waitMs: 500,
-    check: deckScrolls('siem', [['What I worked on', 4, 2]]),
+    check: deckScrolls('siem', [['What I worked on', 4, 4]]),
     step: 'siem case page scrolled: What I worked on p5 past the line brings Attack graph forward with only its chip pressed',
   },
   {
